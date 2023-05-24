@@ -1,0 +1,3 @@
+/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Contacts/app/.cxx/Debug/1z36684s/x86/CMakeFiles/pro.dir
+/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Contacts/app/.cxx/Debug/1z36684s/x86/CMakeFiles/edit_cache.dir
+/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Contacts/app/.cxx/Debug/1z36684s/x86/CMakeFiles/rebuild_cache.dir
