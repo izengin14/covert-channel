@@ -1,0 +1,3 @@
+/Users/porterfedrickson/Desktop/Field Session/Simple-Contacts/app/.cxx/Debug/h2d14n2h/arm64-v8a/CMakeFiles/pro.dir
+/Users/porterfedrickson/Desktop/Field Session/Simple-Contacts/app/.cxx/Debug/h2d14n2h/arm64-v8a/CMakeFiles/edit_cache.dir
+/Users/porterfedrickson/Desktop/Field Session/Simple-Contacts/app/.cxx/Debug/h2d14n2h/arm64-v8a/CMakeFiles/rebuild_cache.dir
