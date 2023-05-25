@@ -1,0 +1,3 @@
+C:/Users/brick/Downloads/field_session/field_session_git/covert-channel/apps/Simple-Contacts/app/.cxx/Debug/215f454f/arm64-v8a/CMakeFiles/pro.dir
+C:/Users/brick/Downloads/field_session/field_session_git/covert-channel/apps/Simple-Contacts/app/.cxx/Debug/215f454f/arm64-v8a/CMakeFiles/edit_cache.dir
+C:/Users/brick/Downloads/field_session/field_session_git/covert-channel/apps/Simple-Contacts/app/.cxx/Debug/215f454f/arm64-v8a/CMakeFiles/rebuild_cache.dir
