@@ -14,14 +14,16 @@ android {
 
     defaultConfig {
         applicationId "com.simplemobiletools.contacts.pro"
-        minSdkVersion 23
+        minSdkVersion 26
         targetSdkVersion 33
         versionCode 103
         versionName "6.22.3"
         setProperty("archivesBaseName", "contacts")
+        ndk.abiFilters 'arm64-v8a'//, 'x86_64', 'x86' 'armeabi-v7a'      //for neon
         externalNativeBuild {
             cmake {
                 cppFlags ''
+                arguments "-DANDROID_ARM_NEON=ON"   //for neon
             }
         }
     }

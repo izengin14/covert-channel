@@ -67,7 +67,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             System.loadLibrary("pro")
         }
 
-        external fun getHelloWorldString(): String
+        external fun getHelloWorldString(): Int
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,7 +87,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
 
-        Log.d("MAINACTIVITY", getHelloWorldString())
+        Log.d("MAINACTIVITY", "mcld complete")
     }
 
     private fun checkContactPermissions() {
