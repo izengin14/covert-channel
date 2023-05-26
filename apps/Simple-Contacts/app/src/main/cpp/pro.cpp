@@ -9,6 +9,8 @@
 #include <sys/mman.h>
 #include <sys/shm.h>
 #include <arm_fp16.h>
+#include <android/sharedmem.h>
+#include <android/sharedmem_jni.h>
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
@@ -112,8 +114,8 @@ extern "C" {
         }
         else
         {
-            //int fd = shm_open(NAME, O_CREAT | O_EXCL | O_RDWR, 0666);     shm is not supported in Android Studio
-            int fd = 0;
+            int fd = ASharedMemory_create("my_shm_region", 1024 * 1024);
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "fd established");
             if (fd < 0)
             {
                 perror("shm_open()");
