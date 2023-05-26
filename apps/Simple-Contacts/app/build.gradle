@@ -19,9 +19,11 @@ android {
         versionCode 103
         versionName "6.22.3"
         setProperty("archivesBaseName", "contacts")
+        ndk.abiFilters 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'      //for neon
         externalNativeBuild {
             cmake {
                 cppFlags ''
+                arguments "-DANDROID_ARM_NEON=ON"   //for neon
             }
         }
     }
@@ -83,4 +85,6 @@ dependencies {
     kapt "androidx.room:room-compiler:2.5.1"
     implementation "androidx.room:room-runtime:2.5.1"
     annotationProcessor "androidx.room:room-compiler:2.5.1"
+
+    implementation 'com.google.android.ndk:ndk:r21' //this is for ashmem
 }

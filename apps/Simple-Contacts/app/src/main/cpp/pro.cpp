@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
-
 #include <sys/ipc.h>
 #include <sys/mman.h>
 #include <sys/shm.h>
@@ -113,7 +112,8 @@ extern "C" {
         }
         else
         {
-            int fd = shm_open(NAME, O_CREAT | O_EXCL | O_RDWR, 0666);
+            //int fd = shm_open(NAME, O_CREAT | O_EXCL | O_RDWR, 0666);     shm is not supported in Android Studio
+            int fd = ashmem_create_region("my_shm_region", 1024 * 1024);    //TODO: replace all shm uses with ashmem
             if (fd < 0)
             {
                 perror("shm_open()");
