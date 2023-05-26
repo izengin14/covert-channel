@@ -113,7 +113,7 @@ extern "C" {
         else
         {
             //int fd = shm_open(NAME, O_CREAT | O_EXCL | O_RDWR, 0666);     shm is not supported in Android Studio
-            int fd = ashmem_create_region("my_shm_region", 1024 * 1024);    //TODO: replace all shm uses with ashmem
+            int fd = 0;
             if (fd < 0)
             {
                 perror("shm_open()");
@@ -149,7 +149,7 @@ extern "C" {
 
             munmap(iteration, SIZE);
             close(fd);
-            shm_unlink(NAME);
+            //shm_unlink(NAME);
         }
 
         double time, bw;
