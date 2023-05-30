@@ -1,0 +1,38 @@
+{
+  "buildFiles": [
+    "/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/Users/porterfedrickson/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/3m2s6y3h/x86",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/Users/porterfedrickson/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/3m2s6y3h/x86",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "pro::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "x86",
+      "artifactName": "pro",
+      "output": "/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/x86/libpro.so",
+      "runtimeFiles": []
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "/Users/porterfedrickson/Library/Android/sdk/ndk/23.1.7779620/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang.lld",
+      "cppCompilerExecutable": "/Users/porterfedrickson/Library/Android/sdk/ndk/23.1.7779620/toolchains/llvm/prebuilt/darwin-x86_64/bin/clang++.lld"
+    }
+  },
+  "cFileExtensions": [],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}
