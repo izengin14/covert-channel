@@ -92,7 +92,8 @@ class MainActivity : SimpleActivity() {
             System.loadLibrary("pro")
         }
 
-        external fun getHelloWorldString(): String
+        //external fun getHelloWorldString(): Int
+        external fun getHelloWorldString(): Int
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,7 +135,7 @@ class MainActivity : SimpleActivity() {
         }
 
         // in order to see the actual log results, need to filter to "CPP" in the search bar; this app creates a lot of buffer fakes due to needing typing input
-        Log.d("CPP.MAINACTIVITY", getHelloWorldString())
+        Log.d("CPP.MAINACTIVITY",  "mcld complete")
     }
 
     override fun onResume() {

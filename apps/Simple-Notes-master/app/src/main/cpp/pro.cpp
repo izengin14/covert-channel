@@ -81,9 +81,11 @@ void STREAM_copy() {
 }
 }
 
-extern "C" {
-JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it complains if I don't have it */
-Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_getHelloWorldString(JNIEnv *env, jobject thiz) {
+
+extern "C"
+JNIEXPORT jint JNICALL
+Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_getHelloWorldString(
+        JNIEnv *env, jobject thiz) {
     uint64_t dtMin, start, end, hz;
     uint32_t i, j, sample_count;
     double total_time = 0;
@@ -167,4 +169,4 @@ Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_g
     __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
     return 0;
 }
-}
+
