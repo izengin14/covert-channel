@@ -1198,6 +1198,18 @@
 			"value" : "FALSE"
 		},
 		{
+			"name" : "android-lib",
+			"properties" : 
+			[
+				{
+					"name" : "HELPSTRING",
+					"value" : "Path to a library."
+				}
+			],
+			"type" : "FILEPATH",
+			"value" : "/Users/porterfedrickson/Library/Android/sdk/ndk/23.1.7779620/toolchains/llvm/prebuilt/darwin-x86_64/sysroot/usr/lib/i686-linux-android/23/libandroid.so"
+		},
+		{
 			"name" : "log-lib",
 			"properties" : 
 			[

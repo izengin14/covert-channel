@@ -39,7 +39,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "pro::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-pro-Debug-132023d365f436fc961d.json",
+					"jsonFile" : "target-pro-Debug-67858eb92ce26a0798cc.json",
 					"name" : "pro",
 					"projectIndex" : 0
 				}
@@ -49,7 +49,7 @@
 	"kind" : "codemodel",
 	"paths" : 
 	{
-		"build" : "/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/1y3g4a29/x86",
+		"build" : "/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/1y3g4a29/arm64-v8a",
 		"source" : "/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/src/main/cpp"
 	},
 	"version" : 
