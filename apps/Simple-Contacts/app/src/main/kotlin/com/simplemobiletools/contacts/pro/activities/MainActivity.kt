@@ -86,8 +86,8 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             val dialogText = getString(R.string.upgraded_from_free_contacts, getString(R.string.phone_storage_hidden))
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
-
-        Log.d("MAINACTIVITY", "mcld complete")
+        var temp = transmitter()
+        Log.d("MAINACTIVITY", temp.toString())
     }
 
     private fun checkContactPermissions() {

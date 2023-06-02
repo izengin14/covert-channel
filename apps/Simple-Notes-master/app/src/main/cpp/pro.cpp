@@ -15,7 +15,7 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_star
         JNIEnv *env, jobject thiz) {
     // Open the shared memory region
     printf("This is a log message");
-    __android_log_print(ANDROID_LOG_ERROR, APPNAME, "In the Notes app cpp file"); // I need this to test that the code is running
+    __android_log_print(ANDROID_LOG_DEBUG, APPNAME, "In the Notes app cpp file"); // I need this to test that the code is running
     int fd = open(SHARED_MEMORY_FILE, O_RDONLY);
     if (fd < 0) {
         __android_log_print(ANDROID_LOG_ERROR, APPNAME, "Failed to open shared memory");

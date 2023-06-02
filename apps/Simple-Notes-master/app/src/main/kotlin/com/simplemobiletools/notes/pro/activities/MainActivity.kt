@@ -133,9 +133,9 @@ class MainActivity : SimpleActivity() {
             val dialogText = getString(R.string.upgraded_from_free_notes)
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
-
+        var temp = startMonitoring()
         // in order to see the actual log results, need to filter to "CPP" in the search bar; this app creates a lot of buffer fakes due to needing typing input
-        Log.d("CPP.MAINACTIVITY",  "mcld complete")
+        Log.d("CPP.MAINACTIVITY",  temp.toString())
     }
 
     override fun onResume() {
