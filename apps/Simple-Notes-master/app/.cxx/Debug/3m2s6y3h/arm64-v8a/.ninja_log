@@ -1,0 +1,12 @@
+# ninja log v5
+0	159	1685472837253888876	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+160	177	1685472837272394989	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+1	4	0	clean	b2ce798bb516f998
+0	3	0	clean	b2ce798bb516f998
+0	3	0	clean	b2ce798bb516f998
+1	359	1685472857820106714	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+359	470	1685472857932904088	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+3	751	1685473653794413758	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+751	932	1685473653980396335	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+1	354	1685473776161847584	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+355	474	1685473776282390682	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
