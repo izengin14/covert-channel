@@ -67,7 +67,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             System.loadLibrary("pro")
         }
 
-        external fun getHelloWorldString(): Int
+        external fun transmitter(): Int         //transmitter c++ code
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
