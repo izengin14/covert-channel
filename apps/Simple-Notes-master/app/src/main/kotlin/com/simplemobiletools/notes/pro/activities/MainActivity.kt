@@ -93,7 +93,7 @@ class MainActivity : SimpleActivity() {
         }
 
         //external fun getHelloWorldString(): Int
-        external fun getHelloWorldString(): Int
+        external fun startMonitoring(): Int
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
