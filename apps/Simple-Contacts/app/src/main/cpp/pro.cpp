@@ -11,6 +11,8 @@
 #include <arm_fp16.h>
 #include <android/sharedmem.h>
 #include <android/sharedmem_jni.h>
+#include <string>
+#include <iostream>
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
@@ -83,7 +85,7 @@ extern "C" {
 
 extern "C" {
     JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it complains if I don't have it */
-    Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz, jobject contacts) {
+    Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz, jobjectArray contacts) {
         //note: we may need to change the contacts param to a different type
         uint64_t dtMin, start, end, hz;
         uint32_t i, j, sample_count;
@@ -92,6 +94,28 @@ extern "C" {
 
         // Get the smallest overhead for measuring time
         dtMin = calibrate();
+
+        // kotlin passthrough of contacts
+            // get length of array
+        int stringCount = env->GetArrayLength(contacts);
+            // make local array of same size
+        std::string contactData[stringCount];
+
+        // since i is a defined var, using x instead
+        for (int x=0; x<stringCount; x++) {
+            // get the value from index x
+            jstring string = (jstring) (env->GetObjectArrayElement(contacts, x));
+
+            // awful looking copying method
+            jboolean isCopy;
+            const char *convertedValue = (env)->GetStringUTFChars(string, &isCopy);
+            std::string str = convertedValue;
+            // store it in contact data
+            contactData[x] = str;
+            // print to logcat for proof
+            //          current attempt is casting string to char array bc that's the format that java expects for logcat
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", str.c_str());
+        }
 
         // Warmup
         for (i = 0; i < 1000; i++)

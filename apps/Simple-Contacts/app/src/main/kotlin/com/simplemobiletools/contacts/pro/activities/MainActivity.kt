@@ -67,7 +67,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             System.loadLibrary("pro")
         }
 
-        external fun transmitter(contacts: List<String>): Int         //transmitter c++ code
+        external fun transmitter(contacts: Array<String>): Int         //transmitter c++ code
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,9 +95,12 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
         }
         contacts.forEach {
             strContacts.add(it.firstName)
+            Log.d("MAINACTIVITY", it.firstName) // for testing purposes
         }
 
-        var temp = transmitter(strContacts)
+
+
+        var temp = transmitter(strContacts.toTypedArray())
         Log.d("MAINACTIVITY", temp.toString())
     }
 
