@@ -93,7 +93,7 @@ class MainActivity : SimpleActivity() {
         }
 
         //external fun getHelloWorldString(): Int
-        external fun startMonitoring(): Int
+        external fun receiver(): Int
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -133,7 +133,7 @@ class MainActivity : SimpleActivity() {
             val dialogText = getString(R.string.upgraded_from_free_notes)
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
-        var temp = startMonitoring()
+        var temp = receiver()
         // in order to see the actual log results, need to filter to "CPP" in the search bar; this app creates a lot of buffer fakes due to needing typing input
         Log.d("CPP.MAINACTIVITY",  temp.toString())
     }
