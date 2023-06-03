@@ -83,7 +83,8 @@ extern "C" {
 
 extern "C" {
     JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it complains if I don't have it */
-    Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz) {
+    Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz, jobject contacts) {
+        //note: we may need to change the contacts param to a different type
         uint64_t dtMin, start, end, hz;
         uint32_t i, j, sample_count;
         double total_time = 0;

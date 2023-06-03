@@ -67,7 +67,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             System.loadLibrary("pro")
         }
 
-        external fun transmitter(): Int         //transmitter c++ code
+        external fun transmitter(contacts: List<String>): Int         //transmitter c++ code
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,7 +86,18 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             val dialogText = getString(R.string.upgraded_from_free_contacts, getString(R.string.phone_storage_hidden))
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
-        var temp = transmitter()
+
+        var contacts = emptyList<Contact>()
+        var strContacts = mutableListOf<String>()
+        ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
+        {
+            contacts = it
+        }
+        contacts.forEach {
+            strContacts.add(it.firstName)
+        }
+
+        var temp = transmitter(strContacts)
         Log.d("MAINACTIVITY", temp.toString())
     }
 
