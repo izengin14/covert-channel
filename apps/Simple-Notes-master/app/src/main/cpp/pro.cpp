@@ -15,7 +15,7 @@
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
 #define SAMPLES 100000
-#define FIXED_RUN 0
+#define FIXED_RUN 1
 #define BYTES (2 * STREAM_ARRAY_SIZE * sizeof(float16_t))
 
 // Shared Memory Parameters
@@ -23,7 +23,7 @@
 #define SIZE sizeof(int)
 
 // used for logging
-#define APPNAME "ContactsAppCPPDemo"
+#define APPNAME "NotesAppCPPDemo"
 
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 static uint64_t cycles[SAMPLES], iterations[SAMPLES];
@@ -61,12 +61,26 @@ static uint64_t calibrate() {
 }
 
 extern "C" {
+//void STREAM_copy_simd() {
+//    uint32_t i, index;
+//#pragma omp parallel for
+//    for (i = 0; i < STREAM_ARRAY_SIZE; i += 8) {
+//        float16x8_t v1 = vld1q_f16(&a[i]);
+//        vst1q_f16(&b[i], v1);
+//    }
+//}
 void STREAM_copy_simd() {
     uint32_t i, index;
 #pragma omp parallel for
     for (i = 0; i < STREAM_ARRAY_SIZE; i += 8) {
-        float16x8_t v1 = vld1q_f16(&a[i]);
-        vst1q_f16(&b[i], v1);
+        b[i] = a[i];
+        b[i + 1] = a[i + 1];
+        b[i + 2] = a[i + 2];
+        b[i + 3] = a[i + 3];
+        b[i + 4] = a[i + 4];
+        b[i + 5] = a[i + 5];
+        b[i + 6] = a[i + 6];
+        b[i + 7] = a[i + 7];
     }
 }
 }
@@ -101,6 +115,23 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     }
 
     if (FIXED_RUN) {
+        // Create shared memory region
+        int fd = ASharedMemory_create("my_shm_region", 1024 * 1024);
+        __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "In Notes App");
+        if (fd < 0) {
+            perror("shm_open()");
+            return 1;
+        }
+        // Map shared memory to access iteration variable
+        int *iteration = (int *) mmap(0, SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+
+        *iteration = -2;
+        temp_iteration = -1;
+
+        uint64_t previous_time = 0; // Previous execution time
+        uint64_t threshold = 1000; // Adjust the threshold value as needed
+
+        sample_count = 0;
         // Run for a fixed number of iterations
         for (sample_count = 0; sample_count < SAMPLES; sample_count++) {
             start = read_pmccntr();
@@ -109,6 +140,22 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
 
             cycles[sample_count] = end - start - dtMin;
             iterations[sample_count] = sample_count;
+
+            if (temp_iteration != -2) {
+                cycles[sample_count] = end - start - dtMin;
+                iterations[sample_count++] = temp_iteration;
+
+                // Check if the execution time has increased significantly
+                if (previous_time > 0 && (end - start - dtMin) > (previous_time + threshold)) {
+                    // Memory operation performance drop detected
+                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory operation performance drop detected!");
+                }
+                else{
+                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", previous_time);
+                    printf("Previous time: %lu\n", previous_time);
+                }
+                previous_time = end - start - dtMin;
+            }
         }
     } else {
         // Create shared memory region
@@ -118,13 +165,6 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
             perror("shm_open()");
             return 1;
         }
-
-        int res = ftruncate(fd, SIZE);
-        if (res < 0) {
-            perror("ftruncate");
-            return 1;
-        }
-
         // Map shared memory to access iteration variable
         printf("Please print");
         int *iteration = (int *) mmap(0, SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
@@ -138,7 +178,6 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
         sample_count = 0;
         __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Before loop");
         while (temp_iteration != -1 && sample_count < SAMPLES) {
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Made it in loop");
             temp_iteration = *iteration;
             start = read_pmccntr();
             STREAM_copy_simd();

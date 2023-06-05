@@ -92,14 +92,18 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
         ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
         {
 
-                it ->
-            // adding first letter of first contact
-            contacts_str.add(it[0].firstName[0].toString())
+            if (contacts_str.size >= 2) {
+                // adding first letter of first contact
+                contacts_str.add(it[0].firstName[0].toString())
                 // and first letter of second contact
-            contacts_str.add(it[1].firstName[0].toString())
-            // for some reason this needs to be inside or it fails
-            val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
-            Log.d("MAINACTIVITY", temp.toString()) // log result of temp
+                contacts_str.add(it[1].firstName[0].toString())
+                // for some reason this needs to be inside or it fails
+                val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
+                Log.d("MAINACTIVITY", temp.toString()) // log result of temp
+            }
+            else{
+                Log.d("MAINACTIVITY", "ERROR, not enough contacts in phone for transmission") // log result of temp
+            }
         }
 
 
