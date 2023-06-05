@@ -143,14 +143,7 @@ extern "C" {
             __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "fd established");
             if (fd < 0)
             {
-                perror("shm_open()");
-                return 1;
-            }
-
-            int res = ftruncate(fd, SIZE);
-            if (res < 0)
-            {
-                perror("ftruncate");
+                __android_log_print(ANDROID_LOG_FATAL, APPNAME, "shared mem error");
                 return 1;
             }
 
@@ -160,8 +153,10 @@ extern "C" {
             temp_iteration = -2;
 
             sample_count = 0;
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "iter loop start");
             while (temp_iteration != -1 && sample_count < SAMPLES)
             {
+
                 temp_iteration = *iteration;
                 start = read_pmccntr();
                 STREAM_copy_simd();
@@ -175,7 +170,9 @@ extern "C" {
             }
 
             munmap(iteration, SIZE);
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "end of loop");
             close(fd);
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "close fd completed");
         }
 
         double time, bw;

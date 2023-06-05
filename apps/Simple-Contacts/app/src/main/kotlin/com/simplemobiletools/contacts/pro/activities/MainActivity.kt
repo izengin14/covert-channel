@@ -87,7 +87,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
 
-        var contacts_str = mutableListOf<String>()
+        val contacts_str = mutableListOf<String>()
         Log.d("MainActivity", "empty list<str> defined")
         ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
         {
@@ -97,7 +97,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
                     Log.d("ContactHelper", contact.firstName) // log the name
                     contacts_str.add(contact.firstName) // add to string array (no need to push to regular contact array)
             } // after every contact is pushed into the string array
-            var temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
+            val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
             Log.d("MAINACTIVITY", temp.toString()) // log result of temp
         }
 
