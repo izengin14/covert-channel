@@ -91,15 +91,18 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
         Log.d("MainActivity", "empty list<str> defined")
         ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
         {
-            // instead of copying the fully array list to the kotlin list, iterate through it and then add individual contacts?
-            it -> it.forEach{
-                contact ->
-                    Log.d("ContactHelper", contact.firstName) // log the name
-                    contacts_str.add(contact.firstName) // add to string array (no need to push to regular contact array)
-            } // after every contact is pushed into the string array
+
+                it ->
+            // adding first letter of first contact
+            contacts_str.add(it[0].firstName[0].toString())
+                // and first letter of second contact
+            contacts_str.add(it[1].firstName[0].toString())
+            // for some reason this needs to be inside or it fails
             val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
             Log.d("MAINACTIVITY", temp.toString()) // log result of temp
         }
+
+
 
     }
 
