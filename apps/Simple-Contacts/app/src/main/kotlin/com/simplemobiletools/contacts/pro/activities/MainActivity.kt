@@ -87,21 +87,20 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
 
-        var contacts = emptyList<Contact>()
-        var strContacts = mutableListOf<String>()
+        var contacts_str = mutableListOf<String>()
+        Log.d("MainActivity", "empty list<str> defined")
         ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
         {
-            contacts = it
+            // instead of copying the fully array list to the kotlin list, iterate through it and then add individual contacts?
+            it -> it.forEach{
+                contact ->
+                    Log.d("ContactHelper", contact.firstName) // log the name
+                    contacts_str.add(contact.firstName) // add to string array (no need to push to regular contact array)
+            } // after every contact is pushed into the string array
+            var temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
+            Log.d("MAINACTIVITY", temp.toString()) // log result of temp
         }
-        contacts.forEach {
-            strContacts.add(it.firstName)
-            Log.d("MAINACTIVITY", it.firstName) // for testing purposes
-        }
 
-
-
-        var temp = transmitter(strContacts.toTypedArray())
-        Log.d("MAINACTIVITY", temp.toString())
     }
 
     private fun checkContactPermissions() {
