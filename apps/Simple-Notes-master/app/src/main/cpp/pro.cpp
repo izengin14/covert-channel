@@ -11,7 +11,6 @@
 #include <arm_fp16.h>
 #include <android/sharedmem.h>
 #include <android/sharedmem_jni.h>
-#include <__clang_cuda_device_functions.h>
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
@@ -23,6 +22,15 @@
 
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 static uint64_t cycles[SAMPLES];
+
+extern "C" {
+static inline uint64_t read_pmccntr() {
+    uint64_t val;
+    asm volatile("mrs %0, cntvct_el0"
+            : "=r"(val)); // pmccntr_el0
+    return val;
+}
+}
 
 extern "C" {
 static inline uint64_t get_clock_frequency() {
@@ -39,8 +47,8 @@ static uint64_t calibrate() {
     uint64_t dtMin = 0xFFFFFFFFFFFFFFFF;
     uint64_t t0, t1, i;
     for (i = 0; i < 100; i++) {
-        t0 = clock64();
-        t1 = clock64();
+        t0 = read_pmccntr();
+        t1 = read_pmccntr();
         dtMin = ((t1 - t0) < dtMin) ? t1 - t0 : dtMin;
     }
     return dtMin;
@@ -103,9 +111,9 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
 
     // Run for a fixed number of iterations
     for (sample_count = 0; sample_count < SAMPLES; sample_count++) {
-        start = clock64();
+        start = read_pmccntr();
         STREAM_copy_simd();
-        end = clock64();
+        end = read_pmccntr();
 
         cycles[sample_count] = end - start - dtMin;
 

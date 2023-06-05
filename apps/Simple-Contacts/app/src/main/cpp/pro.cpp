@@ -13,7 +13,6 @@
 #include <android/sharedmem_jni.h>
 #include <string>
 #include <iostream>
-#include <__clang_cuda_device_functions.h>
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
@@ -24,6 +23,15 @@
 
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 
+
+extern "C" {
+static inline uint64_t read_pmccntr() {
+    uint64_t val;
+    asm volatile("mrs %0, cntvct_el0"
+            : "=r"(val)); // pmccntr_el0
+    return val;
+}
+}
 extern "C" {
     static inline uint64_t get_clock_frequency() {      //measures CPU performance
         uint64_t val;
@@ -40,8 +48,8 @@ extern "C" {
         uint64_t dtMin = 0xFFFFFFFFFFFFFFFF;
         uint64_t t0, t1, i;
         for (i = 0; i < 100; i++) {
-            t0 = clock64();
-            t1 = clock64();
+            t0 = read_pmccntr();
+            t1 = read_pmccntr();
             dtMin = ((t1 - t0) < dtMin) ? t1 - t0 : dtMin;
         }
         return dtMin;
@@ -115,9 +123,9 @@ extern "C" {
         }
         // perform array copy and record the time it takes to do so
          for (loop_num = 0; loop_num < LOOPS; loop_num++){
-             start = clock64();
+             start = read_pmccntr();
              STREAM_copy_simd();
-             end = clock64();
+             end = read_pmccntr();
 
              cycles_per_loop[loop_num] = end - start - dtMin;
          }
