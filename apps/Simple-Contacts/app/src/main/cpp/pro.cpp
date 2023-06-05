@@ -98,10 +98,10 @@ extern "C" {
             __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", str.c_str());
         }
 
-        int num_cycles = 10000;
-        uint64_t cycles_per_copy[num_cycles];
+        const int MEM_ACCESSES = 10000;
+        uint64_t cycles_per_copy[MEM_ACCESSES];
         uint64_t dtMin, start, end, hz;
-        uint32_t i, cycle_count;
+        uint32_t i, mem_access_counter;
         double total_time = 0;
 
         // Get the smallest overhead for measuring time
@@ -114,17 +114,17 @@ extern "C" {
             // STREAM_copy();
         }
         // perform array copy and record the time it takes to do so
-         for (cycle_count = 0; cycle_count < num_cycles; cycle_count++){
+         for (mem_access_counter = 0; mem_access_counter < MEM_ACCESSES; mem_access_counter++){
              start = clock64();
              STREAM_copy_simd();
              end = clock64();
 
-             cycles_per_copy[cycle_count] = end - start - dtMin;
+             cycles_per_copy[mem_access_counter] = end - start - dtMin;
          }
 
         double time, bw;
         hz = get_clock_frequency();
-        for (i = 0; i < cycle_count; i++)
+        for (i = 0; i < mem_access_counter; i++)
         {
             time = (double)cycles_per_copy[i] / hz;
             bw = BYTES / time / (1024 * 1024 * 1024);
