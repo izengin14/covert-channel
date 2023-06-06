@@ -9,8 +9,8 @@
 #include <sys/mman.h>
 #include <sys/shm.h>
 #include <arm_fp16.h>
-#include <android/sharedmem.h>
-#include <android/sharedmem_jni.h>
+#include <string>
+#include <iostream>
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
@@ -86,6 +86,18 @@ void STREAM_copy() {
     for (i = 0; i < STREAM_ARRAY_SIZE; i++) {
         b[i] = a[i];
     }
+}
+}
+
+extern "C" {
+std::string decryptData(std::string encryptedData){
+    std::string data = std::bitset<8>(encryptedData).flip().to_string();
+    std::string contactInfo = "";
+    for(int j = 0; j < data.length(); j += 7){
+        int value = std::stoi(data.substr(j, 8), nullptr, 2);
+        contactInfo += (char)value;
+    }
+    return contactInfo;
 }
 }
 

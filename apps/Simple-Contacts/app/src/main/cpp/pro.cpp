@@ -9,8 +9,6 @@
 #include <sys/mman.h>
 #include <sys/shm.h>
 #include <arm_fp16.h>
-#include <android/sharedmem.h>
-#include <android/sharedmem_jni.h>
 #include <string>
 #include <iostream>
 
@@ -24,14 +22,15 @@
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 
 
-extern "C" {
-static inline uint64_t read_pmccntr() {
-    uint64_t val;
-    asm volatile("mrs %0, cntvct_el0"
-            : "=r"(val)); // pmccntr_el0
-    return val;
+extern "C" {    //returns the value of the clock register which is increased every cycle
+    static inline uint64_t read_pmccntr() {
+        uint64_t val;
+        asm volatile("mrs %0, cntvct_el0"
+                : "=r"(val)); // pmccntr_el0
+        return val;
+    }
 }
-}
+
 extern "C" {
     static inline uint64_t get_clock_frequency() {      //measures CPU performance
         uint64_t val;
@@ -59,7 +58,7 @@ extern "C" {
 //vector instruction copy function (copies values of one array to another to simulate memory accesses)
 extern "C" {
     void STREAM_copy_simd() {
-        uint32_t i, index;
+        uint32_t i;
     #pragma omp parallel for
         for (i = 0; i < STREAM_ARRAY_SIZE; i += 8) {
             float16x8_t v1 = vld1q_f16(&a[i]);
@@ -80,33 +79,41 @@ extern "C" {
 }
 
 extern "C" {
+    std::string encryptData(std::string text){
+        std::string binary = "";
+        for (char c : text) {
+            binary += std::bitset<8>(c).flip().to_string();    //turn every char into an 8 bit representation and then flip all bits
+        }
+        return binary;
+    }
+}
+
+extern "C" {
     JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it complains if I don't have it */
     Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz, jobjectArray contacts) {
 
-        // kotlin passthrough of contacts
+        int stringCount = env->GetArrayLength(contacts);    // get length of array
+        std::string contactData[stringCount];   // make local array of same size
 
-            // get length of array
-        int stringCount = env->GetArrayLength(contacts);
-            // make local array of same size
-        std::string contactData[stringCount];
-
-        // since i is a defined var, using x instead
-        for (int x=0; x<stringCount; x++) {
-            // get the value from index x
-            jstring string = (jstring) (env->GetObjectArrayElement(contacts, x));
+        for (int x = 0; x < stringCount; x++) { //copy all contact data from the jobjectArray into a c string array
+            jstring string = (jstring) (env->GetObjectArrayElement(contacts, x));   // get the value from index x
 
             // awful looking copying method
             jboolean isCopy;
             const char *convertedValue = (env)->GetStringUTFChars(string, &isCopy);
             std::string str = convertedValue;
-            // store it in contact data
             contactData[x] = str;
-            // print to logcat for proof
-            //          current attempt is casting string to char array bc that's the format that java expects for logcat
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", str.c_str());
+            //current attempt is casting string to char array bc that's the format that java expects for logcat
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", str.c_str());   //print to logcat for proof
         }
 
-        const int LOOPS = 10000;
+        //encrypt data:
+        for(int y = 0; y < stringCount; y++){
+            std::string encryptedStr = encryptData(contactData[y]);
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", encryptedStr.c_str());   //print to logcat for proof
+        }
+
+        const int LOOPS = 10000;    //how many times we want to perform the memory access loop
         uint64_t cycles_per_loop[LOOPS];
         uint64_t dtMin, start, end, hz;
         uint32_t i, loop_num;
