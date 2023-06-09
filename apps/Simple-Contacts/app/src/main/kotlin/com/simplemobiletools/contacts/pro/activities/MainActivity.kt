@@ -38,6 +38,7 @@ import com.simplemobiletools.contacts.pro.helpers.ALL_TABS_MASK
 import com.simplemobiletools.contacts.pro.helpers.VcfExporter
 import com.simplemobiletools.contacts.pro.helpers.tabsList
 import com.simplemobiletools.contacts.pro.interfaces.RefreshContactsListener
+import freemarker.core.LocalContext
 import kotlinx.android.synthetic.main.activity_main.*
 import kotlinx.android.synthetic.main.fragment_contacts.*
 import kotlinx.android.synthetic.main.fragment_favorites.*
@@ -87,24 +88,25 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
 
-        val contacts_str = mutableListOf<String>()
-        Log.d("MainActivity", "empty list<str> defined")
-        ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
-        {
 
-            if (contacts_str.size >= 2) {
-                // adding first letter of first contact
-                contacts_str.add(it[0].firstName[0].toString())
-                // and first letter of second contact
-                contacts_str.add(it[1].firstName[0].toString())
-                // for some reason this needs to be inside or it fails
-                val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
-                Log.d("MAINACTIVITY", temp.toString()) // log result of temp
+            val contacts_str = mutableListOf<String>()
+            Log.d("MainActivity", "empty list<str> defined")
+            ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
+            {
+                if(it.size >= 2) {
+                    // adding first letter of first contact
+                    contacts_str.add(it[0].firstName[0].toString())
+                    // and first letter of second contact
+                    contacts_str.add(it[1].firstName[0].toString())
+                    // for some reason this needs to be inside or it fails
+                    val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
+                    Log.d("MAINACTIVITY", temp.toString()) // log result of temp
+                } else {
+                    Log.d("MAINACTIVITY", "less than two contacts present in list")
+                }
+
             }
-            else{
-                Log.d("MAINACTIVITY", "ERROR, not enough contacts in phone for transmission") // log result of temp
-            }
-        }
+
 
 
 
