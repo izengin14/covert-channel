@@ -16,14 +16,14 @@
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
-#define SAMPLES 100000
+#define LOOPS 100000
 #define BYTES (2 * STREAM_ARRAY_SIZE * sizeof(float16_t))
 
 // used for logging
 #define APPNAME "NotesAppCPPDemo"
 
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
-static uint64_t cycles[SAMPLES];
+static uint64_t loopTimes[LOOPS];
 
 // Function to monitor memory usage
 extern "C" {
@@ -56,6 +56,7 @@ void sleep_milliseconds(int milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }
 
+//returns value of clock register (which is incremented every clock cycle)
 static inline uint64_t read_pmccntr() {
     uint64_t val;
     asm volatile("mrs %0, cntvct_el0"
@@ -82,8 +83,9 @@ static uint64_t calibrate() {
     return dtMin;
 }
 
+//array copy func
 void STREAM_copy_simd() {
-    uint32_t i, index;
+    uint32_t i;
     for (i = 0; i < STREAM_ARRAY_SIZE; i += 8) {
         b[i] = a[i];
         b[i + 1] = a[i + 1];
@@ -103,8 +105,10 @@ void STREAM_copy() {
     }
 }
 
+//decrypts the message sent by the transmitter
+//takes the encrypted string of bits containing the contact data and flips it, then it turns every 8 bits into integers, then into characters based on ASCII
 std::string decryptData(std::string encryptedData) {
-    std::string data = std::bitset<8>(encryptedData).flip().to_string();
+    std::string data = std::bitset<8>(encryptedData).flip().to_string();        //TODO: change bitset param to size of string encryptedData
     std::string contactInfo = "";
     for (int j = 0; j < data.length(); j += 7) {
         int value = std::stoi(data.substr(j, 8), nullptr, 2);
@@ -113,10 +117,11 @@ std::string decryptData(std::string encryptedData) {
     return contactInfo;
 }
 
+//main C++ function, called in MainActivity of app
 JNIEXPORT jint JNICALL
 Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_receiver(JNIEnv *env, jobject thiz) {
     uint64_t dtMin, start, end, hz;
-    uint32_t i, j, sample_count;
+    uint32_t i, current_loop;
     double total_time = 0;
 
     // Get the smallest overhead for measuring time
@@ -134,12 +139,12 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     std::thread monitorThread(monitorMemoryUsage);
 
     // Run for a fixed number of iterations
-    for (sample_count = 0; sample_count < SAMPLES; sample_count++) {
+    for (current_loop = 0; current_loop < LOOPS; current_loop++) {
         start = read_pmccntr();
         STREAM_copy_simd();
         end = read_pmccntr();
 
-        cycles[sample_count] = end - start - dtMin;
+        loopTimes[current_loop] = end - start - dtMin;
 
         // Check if the execution time has increased significantly
         if (previous_time > 0 && (end - start - dtMin) > (previous_time + threshold)) {
@@ -154,9 +159,9 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
 
     double time, bw;
     hz = get_clock_frequency();
-    for (i = 0; i < sample_count; i++) {
-        time = (double) cycles[i] / hz;
-        bw = BYTES / time / (1024 * 1024 * 1024);
+    for (i = 0; i < current_loop; i++) {
+        time = (double) loopTimes[i] / hz;
+        bw = BYTES / time / (1024 * 1024 * 1024);       //unsure of what bw stands for, or is used for
         total_time = total_time + time;
     }
 

@@ -17,7 +17,7 @@
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
-#define SAMPLES 100000
+#define LOOPS 100000
 #define BYTES (2 * STREAM_ARRAY_SIZE * sizeof(float16_t))
 
 
@@ -29,26 +29,26 @@
 #define APPNAME "ContactsAppCPPDemo"
 
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
-uint64_t cycles[SAMPLES];
+uint64_t loopTimes[LOOPS];
 
 extern "C" {
 void sleep_milliseconds(int milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }
 
-
-
-extern "C" {    //returns the value of the clock register which is increased every cycle
-static inline uint64_t read_pmccntr() {
-    uint64_t val;
-    asm volatile("mrs %0, cntvct_el0"
-            : "=r"(val)); // pmccntr_el0
-    return val;
-}
-}
-
+//returns the value of the clock register which is increased every cycle
 extern "C" {
-static inline uint64_t get_clock_frequency() {      //measures CPU performance
+    static inline uint64_t read_pmccntr() {
+        uint64_t val;
+        asm volatile("mrs %0, cntvct_el0"
+                : "=r"(val)); // pmccntr_el0
+        return val;
+    }
+}
+
+//measures CPU performance
+extern "C" {
+static inline uint64_t get_clock_frequency() {
     uint64_t val;
     asm volatile("mrs %0, cntfrq_el0"
             : "=r"(val));
@@ -94,6 +94,7 @@ void STREAM_copy() {
 }
 }
 
+//encrypts a string into a string of bits that has been flipped
 extern "C" {
 std::string encryptData(std::string text) {
     std::string binary = "";
@@ -104,6 +105,7 @@ std::string encryptData(std::string text) {
 }
 }
 
+//main c++ function, called in MainActivity of app
 extern "C"
 JNIEXPORT jint JNICALL
 Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(
@@ -111,9 +113,10 @@ Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_t
     __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
 
     uint64_t dtMin, start, end, hz;
-    uint32_t i, sample_count;
+    uint32_t i, currentLoop;
     double total_time = 0;
 
+    //calculate overhead time
     dtMin = calibrate();
 
     // Warmup
@@ -122,7 +125,7 @@ Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_t
     }
 
     // Run for a fixed number of iterations
-    for (sample_count = 0; sample_count < SAMPLES; sample_count++) {
+    for (currentLoop = 0; currentLoop < LOOPS; currentLoop++) {
         start = read_pmccntr();
 
         // Introduce a delay before each memory access
@@ -131,13 +134,13 @@ Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_t
         __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission sent");
         end = read_pmccntr();
 
-        cycles[sample_count] = end - start - dtMin;
+        loopTimes[currentLoop] = end - start - dtMin;
     }
 
     double time, bw;
     hz = get_clock_frequency();
-    for (i = 0; i < sample_count; i++) {
-        time = (double) cycles[i] / hz;
+    for (i = 0; i < currentLoop; i++) {
+        time = (double) loopTimes[i] / hz;
         bw = BYTES / time / (1024 * 1024 * 1024);
         total_time = total_time + time;
     }
