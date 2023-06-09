@@ -36,12 +36,6 @@ void sleep_milliseconds(int milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }
 
-void send_timed_spikes() {
-    while (true) {
-        sleep_milliseconds(SPIKE_INTERVAL);
-        sleep_milliseconds(SPIKE_DURATION);
-    }
-}
 
 
 extern "C" {    //returns the value of the clock register which is increased every cycle
@@ -110,9 +104,11 @@ std::string encryptData(std::string text) {
 }
 }
 
-extern "C" {
+extern "C"
 JNIEXPORT jint JNICALL
-Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz) {
+Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(
+        JNIEnv *env, jobject thiz, jobjectArray contacts) {
+    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
 
     uint64_t dtMin, start, end, hz;
     uint32_t i, sample_count;
@@ -125,20 +121,18 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_tran
         STREAM_copy_simd();
     }
 
-    std::thread spike_thread(send_timed_spikes);  // Create a thread for timed spikes
-
     // Run for a fixed number of iterations
     for (sample_count = 0; sample_count < SAMPLES; sample_count++) {
         start = read_pmccntr();
 
+        // Introduce a delay before each memory access
+        sleep_milliseconds(20);
         STREAM_copy_simd();
-
+        __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission sent");
         end = read_pmccntr();
 
         cycles[sample_count] = end - start - dtMin;
     }
-
-    spike_thread.join();  // Wait for the spike thread to finish
 
     double time, bw;
     hz = get_clock_frequency();
@@ -152,7 +146,7 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_tran
     return 0;
 }
 }
-}
+
 //
 //extern "C" {
 //JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it complains if I don't have it */
