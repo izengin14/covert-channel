@@ -1,97 +1,13 @@
 # ninja log v5
-1	354	1685473776161847584	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-355	474	1685473776282390682	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+0	3	0	clean	b2ce798bb516f998
 11	98	1685728763281844612	build.ninja	34bbee2e2fc8c5d1
-0	3	0	clean	b2ce798bb516f998
-1	206	1685728863942580196	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-206	342	1685728864078557150	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	337	1685730437073535493	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-337	511	1685730437249705009	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	489	1685730500558793147	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-490	796	1685730500865390994	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	247	1685730783617055563	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-247	359	1685730783729827587	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	216	1685731164487546894	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-216	369	1685731164641684361	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	240	1685732493323213111	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-241	380	1685732493460014714	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	222	1685733033032385217	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-222	343	1685733033155657039	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	423	1685747131085390189	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-424	551	1685747131214911851	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	472	1685747413684885701	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-472	566	1685747413781490914	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	5	0	clean	b2ce798bb516f998
-0	3	0	clean	b2ce798bb516f998
-0	3	0	clean	b2ce798bb516f998
-2	851	1685747444998156674	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-851	970	1685747445117956718	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	905	1685747632483996559	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-905	1741	1685747633334857424	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	385	1685749508531174478	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-385	508	1685749508656437381	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	6	0	clean	b2ce798bb516f998
-0	5	0	clean	b2ce798bb516f998
-0	5	0	clean	b2ce798bb516f998
-0	11	0	clean	b2ce798bb516f998
-0	3	0	clean	b2ce798bb516f998
-0	4	0	clean	b2ce798bb516f998
-1	573	1685749558511175458	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-574	767	1685749558708276536	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-2	1641	1685749745851034140	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-1641	1947	1685749746139931082	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	11	0	clean	b2ce798bb516f998
-0	10	0	clean	b2ce798bb516f998
-0	12	0	clean	b2ce798bb516f998
-0	10	0	clean	b2ce798bb516f998
-0	8	0	clean	b2ce798bb516f998
-0	9	0	clean	b2ce798bb516f998
-1	694	1685749791320214838	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-694	858	1685749791486446595	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	653	1685749897340244942	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-653	795	1685749897484360084	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	13	0	clean	b2ce798bb516f998
-0	8	0	clean	b2ce798bb516f998
-1	7	0	clean	b2ce798bb516f998
-1	596	1685749933600684590	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-597	975	1685749933982964820	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	293	1685750409141507796	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-293	442	1685750409295610110	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	415	1685750621739611056	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-415	530	1685750621856054182	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	353	1685750812854567994	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-353	459	1685750812962541558	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	370	1685750859113247840	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-370	487	1685750859231578749	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	354	1685750979451999178	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-354	465	1685750979564845534	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	340	1685751132328168524	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-340	464	1685751132450746546	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	392	1685996407711468119	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-392	508	1685996407829773592	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	11	0	clean	b2ce798bb516f998
-0	12	0	clean	b2ce798bb516f998
-0	3	0	clean	b2ce798bb516f998
-5	397	1685996447211963508	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-397	507	1685996447322692472	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	470	1685999334935344178	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-470	597	1685999335064818409	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	512	1685999489335365695	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-512	661	1685999489489505338	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	504	1685999705764596121	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-504	636	1685999705903872444	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	373	1685999785008593099	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-373	489	1685999785127079744	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	435	1685999992666865786	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-435	579	1685999992812076417	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	375	1686000334007512318	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-376	506	1686000334139264428	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	363	1686000456879260066	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-363	502	1686000457020042303	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-1	677	1686325153050816859	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-677	801	1686325153162243733	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
-0	13	0	clean	b2ce798bb516f998
-0	4	0	clean	b2ce798bb516f998
-0	3	0	clean	b2ce798bb516f998
-1	727	1686325181120050324	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
-727	874	1686325181245091842	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+676	851	1686331319815597859	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+1	676	1686331319656213278	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+1	527	1686331353851898581	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+527	642	1686331353955066263	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+0	666	1686331396690325705	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+666	782	1686331396794252844	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+1	654	1686331431948102130	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+654	772	1686331432067357795	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020
+1	705	1686331480924520484	CMakeFiles/pro.dir/pro.cpp.o	90b4437928fda913
+705	822	1686331481030609205	/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/build/intermediates/cxx/Debug/3m2s6y3h/obj/arm64-v8a/libpro.so	2c7a2ac071c55020

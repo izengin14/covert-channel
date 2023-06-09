@@ -25,30 +25,51 @@
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 static uint64_t cycles[SAMPLES];
 
+// Function to monitor memory usage
+extern "C" {
+void monitorMemoryUsage() {
+    uint32_t previousUsage = 0;
+    uint32_t spikeThreshold = 1000; // Adjust the threshold value as needed
+
+        while (true) {
+            // Add code to monitor shared memory accesses and log the information
+
+            // Calculate current memory usage
+            uint32_t currentUsage = 0;  // Replace this with your actual implementation to get the current memory usage
+
+            // Check if the memory usage has spiked significantly
+            if (currentUsage - previousUsage > spikeThreshold) {
+                // Memory spike detected
+                __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory spike detected: %u", currentUsage);
+            }
+
+        previousUsage = currentUsage;
+
+        // Sleep for a certain duration before checking again
+        std::this_thread::sleep_for(std::chrono::seconds(10));
+        }
+    }
+}
+
 extern "C" {
 void sleep_milliseconds(int milliseconds) {
     std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
 }
 
-extern "C" {
 static inline uint64_t read_pmccntr() {
     uint64_t val;
     asm volatile("mrs %0, cntvct_el0"
             : "=r"(val)); // pmccntr_el0
     return val;
 }
-}
 
-extern "C" {
 static inline uint64_t get_clock_frequency() {
     uint64_t val;
     asm volatile("mrs %0, cntfrq_el0"
             : "=r"(val));
     return val;
 }
-}
 
-extern "C" {
 static uint64_t calibrate() {
     /* calibrate the overhead for measuring time */
     uint64_t dtMin = 0xFFFFFFFFFFFFFFFF;
@@ -60,19 +81,9 @@ static uint64_t calibrate() {
     }
     return dtMin;
 }
-}
 
-extern "C" {
 void STREAM_copy_simd() {
     uint32_t i, index;
-//#pragma omp parallel for
-//    for (i = 0; i < STREAM_ARRAY_SIZE; i += 8) {
-//        float16x8_t v1 = vld1q_f16(&a[i]);
-//        vst1q_f16(&b[i], v1);
-//    }
-//}
-
-#pragma omp parallel for
     for (i = 0; i < STREAM_ARRAY_SIZE; i += 8) {
         b[i] = a[i];
         b[i + 1] = a[i + 1];
@@ -84,19 +95,14 @@ void STREAM_copy_simd() {
         b[i + 7] = a[i + 7];
     }
 }
-}
 
-extern "C" {
 void STREAM_copy() {
     uint32_t i;
-#pragma omp parallel for
     for (i = 0; i < STREAM_ARRAY_SIZE; i++) {
         b[i] = a[i];
     }
 }
-}
 
-extern "C" {
 std::string decryptData(std::string encryptedData) {
     std::string data = std::bitset<8>(encryptedData).flip().to_string();
     std::string contactInfo = "";
@@ -106,10 +112,7 @@ std::string decryptData(std::string encryptedData) {
     }
     return contactInfo;
 }
-}
 
-
-extern "C" {
 JNIEXPORT jint JNICALL
 Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_receiver(JNIEnv *env, jobject thiz) {
     uint64_t dtMin, start, end, hz;
@@ -122,14 +125,13 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     // Warmup
     for (i = 0; i < 1000; i++) {
         STREAM_copy_simd();
-        // STREAM_copy();
     }
 
     uint64_t previous_time = 0; // Previous execution time
-    uint64_t threshold = 1000; // Adjust the threshold value as needed
+    uint64_t threshold = 100000; // Adjust the threshold value as needed
 
     // Create a separate thread for monitoring shared memory
-    std::thread monitorThread();
+    std::thread monitorThread(monitorMemoryUsage);
 
     // Run for a fixed number of iterations
     for (sample_count = 0; sample_count < SAMPLES; sample_count++) {
@@ -155,15 +157,13 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     for (i = 0; i < sample_count; i++) {
         time = (double) cycles[i] / hz;
         bw = BYTES / time / (1024 * 1024 * 1024);
-        //printf("%lu,%f,%f,%f\n", iterations[i], time, bw, total_time);
         total_time = total_time + time;
     }
-    //jstring result = env->NewStringUTF("Hello From C++");
+
     __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
 
     // Join the monitoring thread
-    std::monitorThread.join();
+    monitorThread.join();
     return 0;
-}
 }
 }
