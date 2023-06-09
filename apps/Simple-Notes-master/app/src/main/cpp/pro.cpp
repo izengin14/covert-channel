@@ -11,6 +11,8 @@
 #include <arm_fp16.h>
 #include <string>
 #include <iostream>
+#include <chrono>
+#include <thread>
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
@@ -22,6 +24,11 @@
 
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 static uint64_t cycles[SAMPLES];
+
+extern "C" {
+void sleep_milliseconds(int milliseconds) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
+}
 
 extern "C" {
 static inline uint64_t read_pmccntr() {
@@ -90,12 +97,12 @@ void STREAM_copy() {
 }
 
 extern "C" {
-std::string decryptData(std::string encryptedData){
+std::string decryptData(std::string encryptedData) {
     std::string data = std::bitset<8>(encryptedData).flip().to_string();
     std::string contactInfo = "";
-    for(int j = 0; j < data.length(); j += 7){
+    for (int j = 0; j < data.length(); j += 7) {
         int value = std::stoi(data.substr(j, 8), nullptr, 2);
-        contactInfo += (char)value;
+        contactInfo += (char) value;
     }
     return contactInfo;
 }
@@ -121,6 +128,9 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     uint64_t previous_time = 0; // Previous execution time
     uint64_t threshold = 1000; // Adjust the threshold value as needed
 
+    // Create a separate thread for monitoring shared memory
+    std::thread monitorThread();
+
     // Run for a fixed number of iterations
     for (sample_count = 0; sample_count < SAMPLES; sample_count++) {
         start = read_pmccntr();
@@ -133,8 +143,7 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
         if (previous_time > 0 && (end - start - dtMin) > (previous_time + threshold)) {
             // Memory operation performance drop detected
             __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory operation performance drop detected!");
-        }
-        else{
+        } else {
             __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", previous_time);
             printf("Previous time: %lu\n", previous_time);
         }
@@ -151,6 +160,10 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     }
     //jstring result = env->NewStringUTF("Hello From C++");
     __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
+
+    // Join the monitoring thread
+    std::monitorThread.join();
     return 0;
+}
 }
 }
