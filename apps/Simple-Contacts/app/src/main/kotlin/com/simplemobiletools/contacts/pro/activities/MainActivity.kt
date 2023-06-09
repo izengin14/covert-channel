@@ -11,6 +11,7 @@ import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
@@ -47,6 +48,8 @@ import me.grantland.widget.AutofitHelper
 import java.io.FileOutputStream
 import java.io.OutputStream
 import java.util.*
+import kotlinx.coroutines.*
+import androidx.lifecycle.*
 
 class MainActivity : SimpleActivity(), RefreshContactsListener {
     private val PICK_IMPORT_SOURCE_INTENT = 1
@@ -88,12 +91,19 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             ConfirmationDialog(this, dialogText, 0, R.string.ok, 0, false) {}
         }
 
+            // the goal of this code was to create a coroutine in the scope of the application's lifecycle
+            // unfortunately, contactsHelper requires a context, which it currently gets as "this" from MainActivity
+            // if the lifecycle launch goes through, that "this" changes, and I don't know how to pass
+            // the context from mainactivity into the scope
+        /*val lifecycle = lifecycleScope
+        lifecycle.launch(
 
+        ) {*/
             val contacts_str = mutableListOf<String>()
             Log.d("MainActivity", "empty list<str> defined")
             ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
             {
-                if(it.size >= 2) {
+                if (it.size >= 2) {
                     // adding first letter of first contact
                     contacts_str.add(it[0].firstName[0].toString())
                     // and first letter of second contact
@@ -104,13 +114,11 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
                 } else {
                     Log.d("MAINACTIVITY", "less than two contacts present in list")
                 }
-
             }
 
 
-
-
     }
+
 
     private fun checkContactPermissions() {
         handlePermission(PERMISSION_READ_CONTACTS) {
