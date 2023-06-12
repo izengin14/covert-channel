@@ -13,6 +13,7 @@
 #include <iostream>
 #include <chrono>
 #include <thread>
+#include <vector>
 
 // Stream Parameters
 #define STREAM_ARRAY_SIZE 8000000
@@ -26,30 +27,28 @@ static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 static uint64_t loopTimes[LOOPS];
 
 // Function to monitor memory usage
-extern "C" {
-void monitorMemoryUsage() {
-    uint32_t previousUsage = 0;
-    uint32_t spikeThreshold = 1000; // Adjust the threshold value as needed
-
-        while (true) {
-            // Add code to monitor shared memory accesses and log the information
-
-            // Calculate current memory usage
-            uint32_t currentUsage = 0;  // Replace this with your actual implementation to get the current memory usage
-
-            // Check if the memory usage has spiked significantly
-            if (currentUsage - previousUsage > spikeThreshold) {
-                // Memory spike detected
-                __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory spike detected: %u", currentUsage);
-            }
-
-        previousUsage = currentUsage;
-
-        // Sleep for a certain duration before checking again
-        std::this_thread::sleep_for(std::chrono::seconds(10));
-        }
-    }
-}
+//extern "C" {
+//void monitorMemoryUsage() {
+//    uint32_t previousUsage = 0;
+//    uint32_t spikeThreshold = 1000; // Adjust the threshold value as needed
+//
+//        while (true) {
+//            // Calculate current memory usage
+//            uint32_t currentUsage = 0;  // Replace this with your actual implementation to get the current memory usage
+//
+//            // Check if the memory usage has spiked significantly
+//            if (currentUsage - previousUsage > spikeThreshold) {
+//                // Memory spike detected
+//                __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory spike detected: %u", currentUsage);
+//            }
+//
+//        previousUsage = currentUsage;
+//
+//        // Sleep for a certain duration before checking again
+//        std::this_thread::sleep_for(std::chrono::seconds(10));
+//        }
+//    }
+//}
 
 extern "C" {
 void sleep_milliseconds(int milliseconds) {
@@ -123,6 +122,8 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     uint64_t dtMin, start, end, hz;
     uint32_t i, current_loop;
     double total_time = 0;
+    //where binary is recorded form the the transmitter morse readings
+    std::vector<bool> bits;
 
     // Get the smallest overhead for measuring time
     dtMin = calibrate();
@@ -136,9 +137,9 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
     uint64_t threshold = 100000; // Adjust the threshold value as needed
 
     // Create a separate thread for monitoring shared memory
-    std::thread monitorThread(monitorMemoryUsage);
+    //std::thread monitorThread(monitorMemoryUsage);
 
-    // Run for a fixed number of iterations
+    // Run memory accesses for a fixed number of iterations
     for (current_loop = 0; current_loop < LOOPS; current_loop++) {
         start = read_pmccntr();
         STREAM_copy_simd();
@@ -146,13 +147,18 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
 
         loopTimes[current_loop] = end - start - dtMin;
 
+        //TODO: add a delay so that memory is monitored constantly, but transmissions are recorded every so often
         // Check if the execution time has increased significantly
         if (previous_time > 0 && (end - start - dtMin) > (previous_time + threshold)) {
             // Memory operation performance drop detected
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory operation performance drop detected!");
+            //__android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory operation performance drop detected!");
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission detected and Recorded as 1");
+            bits.push_back(true);
         } else {
             __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", previous_time);
-            printf("Previous time: %lu\n", previous_time);
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission Recorded as 0");
+            bits.push_back(false);
+
         }
         previous_time = end - start - dtMin;
     }
@@ -165,10 +171,8 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
         total_time = total_time + time;
     }
 
-    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
-
     // Join the monitoring thread
-    monitorThread.join();
+    //monitorThread.join();
     return 0;
 }
 }
