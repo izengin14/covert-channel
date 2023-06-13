@@ -158,13 +158,14 @@ Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_t
         start = read_pmccntr();
 
         // Introduce a delay before each memory access
-        sleep_milliseconds(20);
+        sleep_milliseconds(20); //should be tuned with the receiver
         STREAM_copy_simd();
         __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission sent");
         end = read_pmccntr();
 
         loopTimes[currentLoop] = end - start - dtMin;
     }
+
 
     double time, bw;
     hz = get_clock_frequency();

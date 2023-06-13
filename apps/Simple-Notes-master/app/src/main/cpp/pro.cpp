@@ -10,6 +10,7 @@
 #include <sys/shm.h>
 #include <arm_fp16.h>
 #include <string>
+#include <string.h>
 #include <iostream>
 #include <chrono>
 #include <thread>
@@ -25,35 +26,6 @@
 
 static float16_t a[STREAM_ARRAY_SIZE], b[STREAM_ARRAY_SIZE];
 static uint64_t loopTimes[LOOPS];
-
-// Function to monitor memory usage
-//extern "C" {
-//void monitorMemoryUsage() {
-//    uint32_t previousUsage = 0;
-//    uint32_t spikeThreshold = 1000; // Adjust the threshold value as needed
-//
-//        while (true) {
-//            // Calculate current memory usage
-//            uint32_t currentUsage = 0;  // Replace this with your actual implementation to get the current memory usage
-//
-//            // Check if the memory usage has spiked significantly
-//            if (currentUsage - previousUsage > spikeThreshold) {
-//                // Memory spike detected
-//                __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory spike detected: %u", currentUsage);
-//            }
-//
-//        previousUsage = currentUsage;
-//
-//        // Sleep for a certain duration before checking again
-//        std::this_thread::sleep_for(std::chrono::seconds(10));
-//        }
-//    }
-//}
-
-extern "C" {
-void sleep_milliseconds(int milliseconds) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
-}
 
 //returns value of clock register (which is incremented every clock cycle)
 static inline uint64_t read_pmccntr() {
@@ -117,13 +89,16 @@ std::string decryptData(std::string encryptedData) {
 }
 
 //main C++ function, called in MainActivity of app
-JNIEXPORT jint JNICALL
+//This is the receiver portion of the covert channel, it is constantly monitoring shared
+//memory, but only records transmissions if they're detected every 300 ms
+extern "C" JNIEXPORT jint JNICALL
 Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_receiver(JNIEnv *env, jobject thiz) {
+
     uint64_t dtMin, start, end, hz;
     uint32_t i, current_loop;
     double total_time = 0;
-    //where binary is recorded form the the transmitter morse readings
-    std::vector<bool> bits;
+    jstring bits;  //where binary is recorded from the transmitter morse readings
+
 
     // Get the smallest overhead for measuring time
     dtMin = calibrate();
@@ -135,12 +110,11 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
 
     uint64_t previous_time = 0; // Previous execution time
     uint64_t threshold = 100000; // Adjust the threshold value as needed
-
-    // Create a separate thread for monitoring shared memory
-    //std::thread monitorThread(monitorMemoryUsage);
-
+    //std::chrono::duration<long long int, std::ratio<1LL, 1000LL>> accumulated_time;
+    long accumulated_time = 0;
     // Run memory accesses for a fixed number of iterations
     for (current_loop = 0; current_loop < LOOPS; current_loop++) {
+        auto begin_time = std::chrono::steady_clock::now(); //start the receiver timer so transmissions can be monitored
         start = read_pmccntr();
         STREAM_copy_simd();
         end = read_pmccntr();
@@ -149,16 +123,25 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
 
         //TODO: add a delay so that memory is monitored constantly, but transmissions are recorded every so often
         // Check if the execution time has increased significantly
+        auto stop_time = std::chrono::steady_clock::now();
+        auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(stop_time - begin_time);
+        accumulated_time += duration.count();
+        //If Memory operation performance drop detected
         if (previous_time > 0 && (end - start - dtMin) > (previous_time + threshold)) {
-            // Memory operation performance drop detected
-            //__android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Memory operation performance drop detected!");
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission detected and Recorded as 1");
-            bits.push_back(true);
-        } else {
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", previous_time);
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission Recorded as 0");
-            bits.push_back(false);
-
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", accumulated_time);
+            if (accumulated_time > 280) { //Statement should approximately match the transmission times
+                accumulated_time = 0;
+                __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission spike detected: Recorded as 1");
+                bits + '1';
+            }
+        }
+        else {
+            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", accumulated_time);
+            if (accumulated_time > 280) { //Statement should approximately match the transmission times
+                accumulated_time = 0;
+                __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "No Transmission spike detected: Recorded as 0");
+                bits + '0';
+            }
         }
         previous_time = end - start - dtMin;
     }
@@ -171,8 +154,6 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
         total_time = total_time + time;
     }
 
-    // Join the monitoring thread
-    //monitorThread.join();
     return 0;
 }
-}
+
