@@ -72,7 +72,7 @@ extern "C" {
     }
 }
 
-//vector instruction copy function (copies values of one array to another to simulate memory accesses)
+/*//vector instruction copy function (copies values of one array to another to simulate memory accesses)
 extern "C" {
     void STREAM_copy_simd() {
         uint32_t i;
@@ -82,6 +82,33 @@ extern "C" {
             vst1q_f16(&b[i], v1);
         }
     }
+}*/
+
+extern "C" {
+void STREAM_copy_simd() {
+    uint32_t i;
+    float16x8_t v[16];  // Array of 16 NEON registers
+
+    // Initialize the NEON registers. Using multiple will avoid caching
+    for (int j = 0; j < 16; j++) {
+        v[j] = vdupq_n_f16(0.0f);
+    }
+
+    for (i = 0; i < STREAM_ARRAY_SIZE; i += 8) {
+        // Switch between different NEON registers in each iteration
+        int regIndex = i / 8 % 16;  // Corrected indexing
+
+        float16x8_t currentReg = v[regIndex];
+        currentReg = vld1q_f16(&a[i]);
+        vst1q_f16(&b[i], currentReg);
+
+        // Update the NEON register in the array
+        v[regIndex] = currentReg;
+
+        // Print the register number (1-16)
+        __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Register updated: %d", regIndex + 1);
+    }
+}
 }
 
 //array copy function (copies values of one array to another to simulate memory accesses)
@@ -107,7 +134,7 @@ extern "C" {
 }
 
 //main c++ function, called in MainActivity of app (mac edition)
-/*
+
 extern "C"
 JNIEXPORT jint JNICALL
 Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(
@@ -150,72 +177,70 @@ Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_t
     __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
     return 0;
 }
-}
-*/
 
-//main c++ function, called in MainActivity of app (windows edition)
-extern "C" {
-JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it complains if I don't have it */
-    Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz, jobjectArray contacts) {
 
-        int stringCount = env->GetArrayLength(contacts);    // get length of array
-        std::string contactData[stringCount];   // make local array of same size
 
-        for (int x = 0; x < stringCount; x++) { //copy all contact data from the jobjectArray into a c string array
-            jstring string = (jstring) (env->GetObjectArrayElement(contacts, x));   // get the value from index x
-
-            // awful looking copying method
-            jboolean isCopy;
-            const char *convertedValue = (env)->GetStringUTFChars(string, &isCopy);
-            std::string str = convertedValue;
-            contactData[x] = str;
-            //current attempt is casting string to char array bc that's the format that java expects for logcat
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", str.c_str());   //print to logcat for proof
-        }
-
-        //encrypt data:
-        std::string encryptedStr = "";
-        for(int y = 0; y < stringCount; y++){
-            encryptedStr += encryptData(contactData[y]);
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", encryptedStr.c_str());   //print to logcat for proof
-        }
-
-        uint64_t dtMin, start, end, hz;
-        uint32_t i, currentLoop;
-        double total_time = 0;
-
-        // Get the smallest overhead for measuring time
-        dtMin = calibrate();
-
-        // perform array copy and record the time it takes to do so
-        for(int j; j < encryptedStr.length(); j++) {
-            if(encryptedStr[j] == '0'){
-                sleep_milliseconds(20);     //TODO: adjust this time to match the rough time it takes to complete the else part of this statement
-            } else {    //perform array copy LOOP times
-                for (currentLoop = 0; currentLoop < LOOPS; currentLoop++) {
-                    start = read_pmccntr();
-                    STREAM_copy_simd();
-                    end = read_pmccntr();
-
-                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission sent");
-                    loopTimes[currentLoop] = end - start - dtMin;
-                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Time for copy: %d", loopTimes[currentLoop]); //if error, use %f?
-                    //TODO: use this log statement to see how long a loop takes
-                }
-            }
-        }
-
-        /*
-        double time, bw;
-        hz = get_clock_frequency();
-        for (i = 0; i < currentLoop; i++) {
-            time = (double) loopTimes[i] / hz;
-            bw = BYTES / time / (1024 * 1024 * 1024);
-            total_time = total_time + time;
-        }
-        */
-
-        __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "CPP FILE LOG TEST");
-        return 0;
-    }
-}
+////main c++ function, called in MainActivity of app (windows edition)
+//extern "C" {
+//JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it complains if I don't have it */
+//    Java_com_simplemobiletools_contacts_pro_activities_MainActivity_00024Companion_transmitter(JNIEnv *env, jobject thiz, jobjectArray contacts) {
+//
+//        int stringCount = env->GetArrayLength(contacts);    // get length of array
+//        std::string contactData[stringCount];   // make local array of same size
+//
+//        for (int x = 0; x < stringCount; x++) { //copy all contact data from the jobjectArray into a c string array
+//            jstring string = (jstring) (env->GetObjectArrayElement(contacts, x));   // get the value from index x
+//
+//            // awful looking copying method
+//            jboolean isCopy;
+//            const char *convertedValue = (env)->GetStringUTFChars(string, &isCopy);
+//            std::string str = convertedValue;
+//            contactData[x] = str;
+//            //current attempt is casting string to char array bc that's the format that java expects for logcat
+//            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", str.c_str());   //print to logcat for proof
+//        }
+//
+//        //encrypt data:
+//        std::string encryptedStr = "";
+//        for(int y = 0; y < stringCount; y++){
+//            encryptedStr += encryptData(contactData[y]);
+//            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "%s", encryptedStr.c_str());   //print to logcat for proof
+//        }
+//
+//        uint64_t dtMin, start, end, hz;
+//        uint32_t i, currentLoop;
+//        double total_time = 0;
+//
+//        // Get the smallest overhead for measuring time
+//        dtMin = calibrate();
+//
+//        // perform array copy and record the time it takes to do so
+//        for(int j; j < encryptedStr.length(); j++) {
+//            if(encryptedStr[j] == '0'){
+//                sleep_milliseconds(20);     //TODO: adjust this time to match the rough time it takes to complete the else part of this statement
+//            } else {    //perform array copy LOOP times
+//                for (currentLoop = 0; currentLoop < LOOPS; currentLoop++) {
+//                    start = read_pmccntr();
+//                    STREAM_copy_simd();
+//                    end = read_pmccntr();
+//
+//                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission sent");
+//                    loopTimes[currentLoop] = end - start - dtMin;
+//                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Time for copy: %d", loopTimes[currentLoop]); //if error, use %f?
+//                    //TODO: use this log statement to see how long a loop takes
+//                }
+//            }
+//        }
+//
+//        /*
+//        double time, bw;
+//        hz = get_clock_frequency();
+//        for (i = 0; i < currentLoop; i++) {
+//            time = (double) loopTimes[i] / hz;
+//            bw = BYTES / time / (1024 * 1024 * 1024);
+//            total_time = total_time + time;
+//        }
+//        */
+//        return 0;
+//    }
+//}
