@@ -1,4 +1,4 @@
-This repository contains 2 open source android apps written in Kotlin. Within the apps are transmitter and receiver functions that establish a covert channel communication.
+This repository contains 2 open source android apps written in Kotlin. Within the apps are transmitter and receiver functions whose purpose is to establish a covert channel communication.
 Both the transmitter and reciever functions are called within the Android Apps in the MainActivity.kt file. Specifically they are called in the onCreate function.
 
 Transmitter:
