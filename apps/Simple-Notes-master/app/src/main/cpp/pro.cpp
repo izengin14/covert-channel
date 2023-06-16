@@ -79,7 +79,7 @@ void STREAM_copy() {
 //decrypts the message sent by the transmitter
 //takes the encrypted string of bits containing the contact data and flips it, then it turns every 8 bits into integers, then into characters based on ASCII
 std::string decryptData(std::string encryptedData) {
-    std::string data = std::bitset<8>(encryptedData).flip().to_string();        //TODO: change bitset param to size of string encryptedData
+    std::string data = std::bitset<8>(encryptedData).flip().to_string();
     std::string contactInfo = "";
     for (int j = 0; j < data.length(); j += 7) {
         int value = std::stoi(data.substr(j, 8), nullptr, 2);
@@ -121,7 +121,6 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
 
         loopTimes[current_loop] = end - start - dtMin;
 
-        //TODO: add a delay so that memory is monitored constantly, but transmissions are recorded every so often
         // Check if the execution time has increased significantly
         auto stop_time = std::chrono::steady_clock::now();
         auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(stop_time - begin_time);
