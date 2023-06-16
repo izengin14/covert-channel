@@ -128,7 +128,7 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
         accumulated_time += duration.count();
         //If Memory operation performance drop detected
         if (previous_time > 0 && (end - start - dtMin) > (previous_time + threshold)) {
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", accumulated_time);
+            //__android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", accumulated_time);
             if (accumulated_time > 280) { //Statement should approximately match the transmission times
                 accumulated_time = 0;
                 __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission spike detected: Recorded as 1");
@@ -136,7 +136,7 @@ Java_com_simplemobiletools_notes_pro_activities_MainActivity_00024Companion_rece
             }
         }
         else {
-            __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", accumulated_time);
+            //__android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Previous time: %lu", accumulated_time);
             if (accumulated_time > 280) { //Statement should approximately match the transmission times
                 accumulated_time = 0;
                 __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "No Transmission spike detected: Recorded as 0");
