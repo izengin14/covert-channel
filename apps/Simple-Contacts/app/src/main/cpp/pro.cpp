@@ -168,7 +168,7 @@ JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it com
         dtMin = calibrate();
 
         // perform array copy and record the time it takes to do so
-        for(int j; j < encryptedStr.length(); j++) {
+        for(int j = 0; j < encryptedStr.length(); j++) {
             if(encryptedStr[j] == '0'){
                 sleep_milliseconds(20);     //TODO: adjust this time to match the rough time it takes to complete the else part of this statement
             } else {    //perform array copy LOOP times
