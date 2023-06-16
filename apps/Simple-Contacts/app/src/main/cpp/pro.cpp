@@ -16,14 +16,9 @@
 
 
 // Stream Parameters
-#define STREAM_ARRAY_SIZE 8000000
-#define LOOPS 1
+#define STREAM_ARRAY_SIZE 8000000   //size of array being copied
+#define LOOPS 1     //number of times to copy the array
 #define BYTES (2 * STREAM_ARRAY_SIZE * sizeof(float16_t))
-
-
-// Timed spike parameters
-#define SPIKE_INTERVAL 1000  // Interval between spikes in milliseconds
-#define SPIKE_DURATION 100   // Duration of each spike in milliseconds
 
 // used for logging
 #define APPNAME "ContactsAppCPPDemo"
@@ -72,7 +67,8 @@ extern "C" {
     }
 }
 
-/*//vector instruction copy function (copies values of one array to another to simulate memory accesses)
+/*
+ * //vector instruction copy function (copies values of one array to another to simulate memory accesses)
 extern "C" {
     void STREAM_copy_simd() {
         uint32_t i;
@@ -82,7 +78,8 @@ extern "C" {
             vst1q_f16(&b[i], v1);
         }
     }
-}*/
+}
+ */
 
 extern "C" {
 void STREAM_copy_simd() {
@@ -170,7 +167,7 @@ JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it com
         // perform array copy and record the time it takes to do so
         for(int j = 0; j < encryptedStr.length(); j++) {
             if(encryptedStr[j] == '0'){
-                sleep_milliseconds(20);     //TODO: adjust this time to match the rough time it takes to complete the else part of this statement
+                sleep_milliseconds(300);     //this time should be fine tuned to be similar to the time of the else statement
             } else {    //perform array copy LOOP times
                 for (currentLoop = 0; currentLoop < LOOPS; currentLoop++) {
                     start = read_pmccntr();
@@ -179,26 +176,26 @@ JNIEXPORT jint /* JNICALL  this code for whatever reason isn't needed but it com
 
                     __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Transmission sent");
                     loopTimes[currentLoop] = end - start - dtMin;
-                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Time for copy: %d", loopTimes[currentLoop]); //if error, use %f?
-                    //TODO: use this log statement to see how long a loop takes
+                    __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Time for copy: %d", loopTimes[currentLoop]); //if error, use %f
                 }
             }
         }
-//
-//
-//        double time, bw;
-//        hz = get_clock_frequency();
-//        for (i = 0; i < currentLoop; i++) {
-//            time = (double) loopTimes[i] / hz;
-//            bw = BYTES / time / (1024 * 1024 * 1024);
-//            total_time = total_time + time;
-//        }
-//
+
+
+        double time, bw;
+        hz = get_clock_frequency();
+        for (i = 0; i < currentLoop; i++) {
+            time = (double) loopTimes[i] / hz;
+            bw = BYTES / time / (1024 * 1024 * 1024);
+            total_time = total_time + time;
+        }
+
         return 0;
       }
 }
 
 ////main c++ function, called in MainActivity of app (mac edition)
+//this section exists because there was a weird error happening on windows/mac where if JNICALL was included in the header it didnt work for windows machines
 /*
 extern "C"
 JNIEXPORT jint JNICALL
