@@ -103,7 +103,7 @@ void STREAM_copy_simd() {
         v[regIndex] = currentReg;
 
         // Print the register number (1-16)
-        __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Register updated: %d", regIndex + 1);
+//        __android_log_print(ANDROID_LOG_VERBOSE, APPNAME, "Register updated: %d", regIndex + 1);
     }
 }
 }
