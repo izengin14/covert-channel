@@ -99,24 +99,15 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
         lifecycle.launch(
 
         ) {*/
-            val contacts_str = mutableListOf<String>()
-            Log.d("MainActivity", "empty list<str> defined")
-            ContactsHelper(this).getContacts(true, false, ignoredExportContactSources)
-            {
-                if (it.size >= 2) {
-                    // adding first letter of first contact
-                    contacts_str.add(it[0].firstName[0].toString())
-                    // and first letter of second contact
-                    contacts_str.add(it[1].firstName[0].toString())
-                    // for some reason this needs to be inside or it fails
-                    val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
-                    Log.d("MAINACTIVITY", temp.toString()) // log result of temp
-                } else {
-                    Log.d("MAINACTIVITY", "less than two contacts present in list")
-                }
-            }
-
-
+        val contacts_str = mutableListOf<String>()
+        Log.d("MainActivity", "empty list<str> defined")
+        // adding first letter of first contact
+        contacts_str.add("Copenhagen")
+        // and first letter of second contact
+        contacts_str.add("Copenhagen")
+        // for some reason this needs to be inside or it fails
+        val temp = transmitter(contacts_str.toTypedArray())  // run transmitter call
+        Log.d("MAINACTIVITY", temp.toString()) // log result of temp
     }
 
 
