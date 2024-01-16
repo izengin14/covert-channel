@@ -1,3 +1,0 @@
-/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/3m2s6y3h/armeabi-v7a/CMakeFiles/pro.dir
-/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/3m2s6y3h/armeabi-v7a/CMakeFiles/edit_cache.dir
-/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/3m2s6y3h/armeabi-v7a/CMakeFiles/rebuild_cache.dir
