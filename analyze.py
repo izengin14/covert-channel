@@ -27,16 +27,18 @@ y_values = df['bandwidth']
 # Plotting
 plt.figure(figsize=(10, 6))
 
-plt.plot(x_values, y_values, label='Sensed Bandwidth')
+plt.plot(x_values, y_values, label='Received Bandwidth')
 
+plt.xlim(xmin=0)
 plt.ylim(ymin=0)
 
-plt.xlabel('Time (s)')
+plt.xlabel('Elapsed Time (s)')
 plt.ylabel('Bandwidth (GB/s)')
 
-plt.title('Bandwidth over time')
+plt.suptitle('Bandwidth Over Time', fontsize=16)
+plt.title('Transmitter: CPU, Transmitter Buffer Size: 1GiB, Receiver: CPU, Receiver Buffer Size: 100 MiB', fontsize=10)
 plt.grid(True)
 plt.legend()
 
 # Save the plot as a PNG file
-plt.savefig(join(__dir__, 'graph.png'))
+plt.savefig(join(__dir__, 'graph.png'), dpi=300)
