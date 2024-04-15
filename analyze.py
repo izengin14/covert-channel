@@ -16,6 +16,10 @@ df = df[df['type'] != 'warmup']
 # Compute a rolling average over 7 samples
 df['bandwidth'] = df['bandwidth'].rolling(7).mean()
 
+# Trim the first and last 30% of the remaining samples
+trim = int(len(df) * 0.3)
+df = df[trim:-trim]
+
 # Convert the time from nanoseconds to seconds
 df['time'] = df['time'] - df['time'].min()
 df['time'] = df['time'] / 1e9
