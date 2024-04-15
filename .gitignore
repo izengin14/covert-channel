@@ -77,3 +77,8 @@ _deps
 *.exe
 *.out
 *.app
+
+# Library
+lib/main
+!lib/Makefile
+lib/.ARG~*
