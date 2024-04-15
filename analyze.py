@@ -36,7 +36,7 @@ plt.xlabel('Elapsed Time (s)')
 plt.ylabel('Bandwidth (GB/s)')
 
 plt.suptitle('Bandwidth Over Time', fontsize=16)
-plt.title('Transmitter: CPU, Transmitter Buffer Size: 1GiB, Receiver: CPU, Receiver Buffer Size: 100 MiB', fontsize=10)
+plt.title('Transmitter: CPU, Transmitter Buffer Size: 1 GiB, Receiver: CPU, Receiver Buffer Size: 100 MiB', fontsize=10)
 plt.grid(True)
 plt.legend()
 
