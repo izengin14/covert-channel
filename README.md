@@ -1,20 +1,48 @@
-This repository contains 2 open source android apps written in Kotlin. Within the apps are transmitter and receiver functions whose purpose is to establish a covert channel communication.
-Both the transmitter and reciever functions are called within the Android Apps in the MainActivity.kt file. Specifically they are called in the onCreate function.
+# Covert Channel Library
 
-Transmitter:
+## Documentation
 
-The transmitter is located in the contacts app within the pro.cpp file and is written in C++. This function performs timed memory access in a loop according to an encoded bitstring of 1s and 0s.
-The timed memory accesses are performed by copying a very large array of floats to a new array. 
-The encoded bitstring is created by getting a list of contacts from the Contact app in Kotlin and transforming it within the pro.cpp file
+### Setup
 
-Receiver:
+1. Build the library:
 
-The receiver is located in the notes app wihtin the pro.cpp file and is also written in C++. This function performs a loop with a very similar array copy as the transmitter, but only every 300ms.
-When it does this, it measures the time it takes to perform the copy and records that time. Next iteration of the loop, it checks if the time it takes to copy the loop is longer than expected and if so it records a memory spike.
+```bash
+make
+```
 
-Known Errors:
+2. Setup the analysis environment:
 
--Transmitter isn't synced with the receiver and doesn't send a signal that tells the reciever a message is being sent
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
--Receiver needs to be fine-tuned and synced with the transmitter, it can sense spikes in shared memory usage but it picks up on background noise
+### Usage
 
+1. Run the bandwidth tester:
+
+```bash
+./bin/bandwidth_test 32 1024 104857600 > bandwidth.csv
+```
+
+2. Run the transmitter (at the same time as the bandwidth tester, but only after the warmup is done):
+
+```bash
+# U's will result in an alternating bit pattern
+./bin/transmitter 4 1073741824 "UUUUU"
+```
+
+3. Analyze the results:
+
+```bash
+# Generates bandwidth.png
+./analyze.py
+```
+
+### Structure
+
+* `bandwidth_test.cpp`: bandwidth tester application
+* `transmitter.cpp`: transmitter application
+* `contention_generator.cpp`: contention generator definition
+* `contention_generator.hpp`: contention generator header

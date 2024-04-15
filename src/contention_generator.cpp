@@ -1,5 +1,5 @@
 /**
- * @file Bandwidth tester definition
+ * @file Contention generator definition
  */
 
 #include <chrono>
@@ -9,9 +9,9 @@
 #include <stdexcept>
 #include <stdlib.h>
 
-#include "bandwidth_tester.hpp"
+#include "contention_generator.hpp"
 
-bandwidth_tester::tester::tester(std::size_t bufferSize)
+covert_channel::contention_generator::contention_generator(std::size_t bufferSize)
 {
   // Validate parameters
   if (bufferSize < alignment || bufferSize % alignment != 0)
@@ -30,11 +30,11 @@ bandwidth_tester::tester::tester(std::size_t bufferSize)
   }
 }
 
-double bandwidth_tester::tester::run(bandwidth_tester::test_mode mode)
+double covert_channel::contention_generator::run(covert_channel::contention_mode mode)
 {
   auto start = std::chrono::steady_clock::now();
 
-  // Run the bandwidth test
+  // Generate contention
   switch (mode)
   {
   case WRITE:
@@ -43,7 +43,7 @@ double bandwidth_tester::tester::run(bandwidth_tester::test_mode mode)
     const __m256i vector = _mm256_setzero_si256();
     __m256i *vectorBuffer = (__m256i *)this->buffer;
 
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(__m256i); i += 16)
+    for (std::size_t i = 0; i < this->bufferSize / this->loopBufferSizeDivider; i += this->stride)
     {
       // Manually unroll the loop (To avoid the overhead of the loop)
       _mm256_stream_si256(&vectorBuffer[i], vector);
@@ -73,7 +73,7 @@ double bandwidth_tester::tester::run(bandwidth_tester::test_mode mode)
   break;
 
   default:
-    throw std::invalid_argument("Invalid/unsupported test mode");
+    throw std::invalid_argument("Invalid/unsupported contention mode");
     break;
   }
 
@@ -86,7 +86,7 @@ double bandwidth_tester::tester::run(bandwidth_tester::test_mode mode)
   return bandwidth;
 }
 
-bandwidth_tester::tester::~tester()
+covert_channel::contention_generator::~contention_generator()
 {
   // Cleanup
   std::free(buffer);

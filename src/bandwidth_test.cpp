@@ -1,13 +1,14 @@
 /**
- * @file Bandwidth tester playground
+ * @file Standalone bandwidth test
+ * @details Build by running `make` and run by running `./bin/bandwidth_test <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./bin/bandwidth_test 32 64 1073741824`)
  */
 
+#include <chrono>
 #include <cmath>
 #include <cstddef>
-#include <cstdlib>
 #include <iostream>
 
-#include "bandwidth_tester.hpp"
+#include "contention_generator.hpp"
 
 int main(int argc, char **argv)
 {
@@ -30,31 +31,40 @@ int main(int argc, char **argv)
     return 1;
   }
 
-  // Initialize the tester
-  bandwidth_tester::tester tester(bufferSize);
+  // Initialize the contention generator
+  covert_channel::contention_generator generator(bufferSize);
+
+  // Print the header
+  std::cout << "type,bandwidth,time" << std::endl;
 
   // Warm up
   for (std::size_t iteration = 0; iteration < warmupIterations; iteration++)
   {
+    // Get the time
+    std::size_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+
     // Run
-    double bandwidth = tester.run(bandwidth_tester::test_mode::WRITE);
+    double bandwidth = generator.run(covert_channel::contention_mode::WRITE);
 
     // Print the result
-    std::cout << "[Warmup] Bandwidth: " << bandwidth << " GB/s" << std::endl;
+    std::cout << "warmup," << bandwidth << "," << time << std::endl;
   }
 
   // Run
   double *bandwidths = new double[runIterations];
   for (std::size_t iteration = 0; iteration < runIterations; iteration++)
   {
+    // Get the time
+    std::size_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+
     // Run
-    double bandwidth = tester.run(bandwidth_tester::test_mode::WRITE);
+    double bandwidth = generator.run(covert_channel::contention_mode::WRITE);
 
     // Save the result
     bandwidths[iteration] = bandwidth;
 
     // Print the result
-    std::cout << "[Run] Bandwidth: " << bandwidth << " GB/s" << std::endl;
+    std::cout << "run," << bandwidth << "," << time << std::endl;
   }
 
   // Compute statistics
@@ -94,10 +104,10 @@ int main(int argc, char **argv)
   stddev = std::sqrt(stddev);
 
   // Print statistics
-  std::cout << "Mean: " << mean << " GB/s" << std::endl;
-  std::cout << "Min: " << min << " GB/s" << std::endl;
-  std::cout << "Max: " << max << " GB/s" << std::endl;
-  std::cout << "Stddev: " << stddev << " GB/s" << std::endl;
+  std::cerr << "Mean: " << mean << " GB/s" << std::endl;
+  std::cerr << "Min: " << min << " GB/s" << std::endl;
+  std::cerr << "Max: " << max << " GB/s" << std::endl;
+  std::cerr << "Stddev: " << stddev << " GB/s" << std::endl;
 
   // Cleanup
   delete[] bandwidths;
