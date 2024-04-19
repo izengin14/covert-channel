@@ -11,19 +11,19 @@
 
 #include "contention_generator.hpp"
 
-covert_channel::contention_generator::contention_generator(std::size_t bufferSize)
+covert_channel::contention_generator::contention_generator(std::size_t _bufferSize)
 {
   // Validate parameters
-  if (bufferSize < alignment || bufferSize % alignment != 0)
+  if (_bufferSize < alignment || _bufferSize % alignment != 0)
   {
     throw std::invalid_argument("Buffer size must be a positive integer multiple of the alignment");
   }
 
   // Update state
-  this->bufferSize = bufferSize;
+  this->bufferSize = _bufferSize;
 
   // Allocate the buffer
-  buffer = std::aligned_alloc(alignment, bufferSize);
+  buffer = std::aligned_alloc(alignment, _bufferSize);
   if (buffer == nullptr)
   {
     throw std::bad_alloc();
@@ -81,7 +81,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
   // Calculate the bandwidth
   auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
-  double bandwidth = static_cast<double>(bufferSize) / elapsed;
+  double bandwidth = static_cast<double>(bufferSize) / static_cast<double>(elapsed);
 
   return bandwidth;
 }

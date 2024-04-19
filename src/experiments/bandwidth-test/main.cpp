@@ -1,6 +1,6 @@
 /**
  * @file Standalone bandwidth test
- * @details Build by running `make` and run by running `./bin/bandwidth_test <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./bin/bandwidth_test 32 64 1073741824`)
+ * @details Build by running `make` and run by running `./build/bandwidth-test <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/bandwidth-test 32 64 1073741824`)
  */
 
 #include <chrono>

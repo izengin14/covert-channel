@@ -54,7 +54,7 @@ namespace covert_channel
      * @brief Loop stride (bytes)
      */
     static const std::size_t stride = 16;
-      
+
     /**
      * @brief Loop buffer size divider
     */
@@ -81,7 +81,7 @@ namespace covert_channel
      * @brief Construct a new contention generator object
      * @param bufferSize Buffer size (bytes)
      */
-    contention_generator(std::size_t bufferSize);
+    contention_generator(std::size_t _bufferSize);
 
     /**
      * @brief Run the contention generator

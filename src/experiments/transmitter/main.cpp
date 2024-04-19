@@ -1,6 +1,6 @@
 /**
- * @file Transmitter process
- * @details Build by running `make` and run by running `./bin/transmitter <warmup iterations> <buffer size in bytes> <message>` (e.g.: 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./bin/transmitter 32 1073741824 "Hello, world"`)
+ * @file Standalone transmitter
+ * @details Build by running `make` and run by running `./build/transmitter <warmup iterations> <buffer size in bytes> <message>` (e.g.: 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./build/transmitter 32 1073741824 "Hello, world"`)
  */
 
 #include <chrono>
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
     // Run
     averageBandwidth += generator.run(covert_channel::contention_mode::WRITE);
   }
-  averageBandwidth /= warmupIterations;
+  averageBandwidth /= static_cast<double>(warmupIterations);
 
   // Calculate the blank duration (in nanoseconds) based on the average bandwidth
   std::size_t blankDuration = static_cast<std::size_t>(1.0 / averageBandwidth * 1e9);
