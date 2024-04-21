@@ -77,9 +77,9 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   case covert_channel::contention_mode::Value::READ:
   {
 #ifdef __AVX2__
-    __m256i *vectorBufferA = static_cast<__m256i *>(this->bufferA);
+    vector_element_s *vectorBufferA = static_cast<vector_element_s *>(this->bufferA);
 
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(__m256i); i += 16)
+    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
       __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i]) : "ymm0");
       __asm__ __volatile__("vmovntdqa %0, %%ymm1" : : "m"(vectorBufferA[i + 1]) : "ymm1");
@@ -98,6 +98,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
       __asm__ __volatile__("vmovntdqa %0, %%ymm14" : : "m"(vectorBufferA[i + 14]) : "ymm14");
       __asm__ __volatile__("vmovntdqa %0, %%ymm15" : : "m"(vectorBufferA[i + 15]) : "ymm15");
     }
+// #elif __ARM_NEON__
 #else
     throw std::invalid_argument("Unsupported architecture");
 #endif
@@ -108,9 +109,9 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   {
 #ifdef __AVX2__
     const __m256i vector = _mm256_setzero_si256();
-    __m256i *vectorBufferB = static_cast<__m256i *>(this->bufferB);
+    vector_element_s *vectorBufferB = static_cast<vector_element_s *>(this->bufferB);
 
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(__m256i); i += 16)
+    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
       __asm__ __volatile__("vmovntdq %1, %0" : "=m"(vectorBufferB[i]) : "x"(vector) : "memory");
       __asm__ __volatile__("vmovntdq %1, %0" : "=m"(vectorBufferB[i + 1]) : "x"(vector) : "memory");
@@ -137,11 +138,16 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
   case covert_channel::contention_mode::Value::COPY:
   {
-#ifdef __AVX2__
-    __m256i *vectorBufferA = static_cast<__m256i *>(this->bufferA);
-    __m256i *vectorBufferB = static_cast<__m256i *>(this->bufferB);
+    // for (std::size_t i = 0; i < this->bufferSize / sizeof(int64_t); i++)
+    // {
+    //   static_cast<int64_t *>(this->bufferA)[i] = static_cast<int64_t>(i);
+    // }
 
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(__m256i); i += 16)
+#ifdef __AVX2__
+    vector_element_s *vectorBufferA = static_cast<vector_element_s *>(this->bufferA);
+    vector_element_s *vectorBufferB = static_cast<vector_element_s *>(this->bufferB);
+
+    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
       __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i]) : "ymm0");
       __asm__ __volatile__("vmovntdqa %0, %%ymm1" : : "m"(vectorBufferA[i + 1]) : "ymm1");
@@ -180,6 +186,14 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 #else
     throw std::invalid_argument("Unsupported architecture");
 #endif
+
+    // for (std::size_t i = 0; i < this->bufferSize / sizeof(int64_t); i++)
+    // {
+    //   if (static_cast<int64_t *>(this->bufferA)[i] != static_cast<int64_t *>(this->bufferB)[i])
+    //   {
+    //     throw std::runtime_error("Copy failed at index " + std::to_string(i));
+    //   }
+    // }
   }
   break;
 
@@ -193,6 +207,11 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   // Calculate the bandwidth
   auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
   double bandwidth = static_cast<double>(bufferSize) / static_cast<double>(elapsed);
+
+  if (mode == covert_channel::contention_mode::Value::COPY)
+  {
+    bandwidth *= 2;
+  }
 
   return bandwidth;
 }

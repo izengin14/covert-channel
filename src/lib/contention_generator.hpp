@@ -5,9 +5,33 @@
 #pragma once
 
 #include <cstddef>
-#include <immintrin.h>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
+
+#ifdef __AVX2__
+/**
+ * @brief Vector lane size
+ */
+#define LANE_SIZE 32
+#else
+/**
+ * @brief Vector lane size
+ */
+#define LANE_SIZE 16
+#endif
+
+/**
+ * @brief Vector element structure
+ * @details This structure is used to optimize the pointer arithmetic in the contention generator
+ */
+struct vector_element_s
+{
+  /**
+   * @brief Vector element padding
+   */
+  uint8_t padding[LANE_SIZE];
+};
 
 /**
  * @brief Covert channel namespace
@@ -89,7 +113,7 @@ namespace covert_channel
      */
     static const std::size_t alignment =
 #ifdef __AVX2__
-        16 * sizeof(__m256i)
+        16 * LANE_SIZE
 #else
         16
 #endif
