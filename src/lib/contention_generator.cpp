@@ -71,36 +71,56 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 {
   auto start = std::chrono::steady_clock::now();
 
+  vector_element_s *vectorBufferA = static_cast<vector_element_s *>(this->bufferA);
+  vector_element_s *vectorBufferB = static_cast<vector_element_s *>(this->bufferB);
+
   // Generate contention
   switch (mode)
   {
   case covert_channel::contention_mode::Value::READ:
   {
 #ifdef __AVX2__
-    vector_element_s *vectorBufferA = static_cast<vector_element_s *>(this->bufferA);
-
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
       __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i]) : "ymm0");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm1" : : "m"(vectorBufferA[i + 1]) : "ymm1");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm2" : : "m"(vectorBufferA[i + 2]) : "ymm2");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm3" : : "m"(vectorBufferA[i + 3]) : "ymm3");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm4" : : "m"(vectorBufferA[i + 4]) : "ymm4");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm5" : : "m"(vectorBufferA[i + 5]) : "ymm5");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm6" : : "m"(vectorBufferA[i + 6]) : "ymm6");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm7" : : "m"(vectorBufferA[i + 7]) : "ymm7");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm8" : : "m"(vectorBufferA[i + 8]) : "ymm8");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm9" : : "m"(vectorBufferA[i + 9]) : "ymm9");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm10" : : "m"(vectorBufferA[i + 10]) : "ymm10");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm11" : : "m"(vectorBufferA[i + 11]) : "ymm11");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm12" : : "m"(vectorBufferA[i + 12]) : "ymm12");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm13" : : "m"(vectorBufferA[i + 13]) : "ymm13");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm14" : : "m"(vectorBufferA[i + 14]) : "ymm14");
-      __asm__ __volatile__("vmovntdqa %0, %%ymm15" : : "m"(vectorBufferA[i + 15]) : "ymm15");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 1]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 2]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 3]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 4]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 5]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 6]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 7]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 8]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 9]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 10]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 11]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 12]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 13]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 14]) : "ymm0");
+      __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i + 15]) : "ymm0");
     }
-// #elif __ARM_NEON__
+#elif __ARM_NEON__
+    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
+    {
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 1]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 2]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 3]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 4]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 5]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 6]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 7]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 8]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 9]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 10]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 11]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 12]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 13]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 14]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 15]) : "x0", "x0");
+    }
 #else
-    throw std::invalid_argument("Unsupported architecture");
+#error "Unsupported architecture";
 #endif
   }
   break;
@@ -109,7 +129,6 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   {
 #ifdef __AVX2__
     const __m256i vector = _mm256_setzero_si256();
-    vector_element_s *vectorBufferB = static_cast<vector_element_s *>(this->bufferB);
 
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
@@ -130,8 +149,28 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
       __asm__ __volatile__("vmovntdq %1, %0" : "=m"(vectorBufferB[i + 14]) : "x"(vector) : "memory");
       __asm__ __volatile__("vmovntdq %1, %0" : "=m"(vectorBufferB[i + 15]) : "x"(vector) : "memory");
     }
+#elif __ARM_NEON__
+    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
+    {
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 1]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 2]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 3]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 4]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 5]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 6]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 7]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 8]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 9]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 10]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 11]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 12]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 13]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 14]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 15]) : "x0", "x0");
+    }
 #else
-    throw std::invalid_argument("Unsupported architecture");
+#error "Unsupported architecture";
 #endif
   }
   break;
@@ -144,9 +183,6 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
     // }
 
 #ifdef __AVX2__
-    vector_element_s *vectorBufferA = static_cast<vector_element_s *>(this->bufferA);
-    vector_element_s *vectorBufferB = static_cast<vector_element_s *>(this->bufferB);
-
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
       __asm__ __volatile__("vmovntdqa %0, %%ymm0" : : "m"(vectorBufferA[i]) : "ymm0");
@@ -183,8 +219,29 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
       __asm__ __volatile__("vmovntdq %%ymm14, %0" : "=m"(vectorBufferB[i + 14]) : : "memory");
       __asm__ __volatile__("vmovntdq %%ymm15, %0" : "=m"(vectorBufferB[i + 15]) : : "memory");
     }
+#elif __ARM_NEON__
+    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 8)
+    {
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x2, x3, [%0]" : : "r"(vectorBufferA[i + 1]) : "x2", "x3");
+      __asm__ __volatile__("ldnp x4, x5, [%0]" : : "r"(vectorBufferA[i + 2]) : "x4", "x5");
+      __asm__ __volatile__("ldnp x6, x7, [%0]" : : "r"(vectorBufferA[i + 3]) : "x6", "x7");
+      __asm__ __volatile__("ldnp x8, x9, [%0]" : : "r"(vectorBufferA[i + 4]) : "x8", "x9");
+      __asm__ __volatile__("ldnp x10, x11, [%0]" : : "r"(vectorBufferA[i + 5]) : "x10", "x11");
+      __asm__ __volatile__("ldnp x12, x13, [%0]" : : "r"(vectorBufferA[i + 6]) : "x12", "x13");
+      __asm__ __volatile__("ldnp x14, x15, [%0]" : : "r"(vectorBufferA[i + 7]) : "x14", "x15");
+
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i]) : "x0", "x1");
+      __asm__ __volatile__("stnp x2, x3, [%0]" : : "r"(vectorBufferB[i + 1]) : "x2", "x3");
+      __asm__ __volatile__("stnp x4, x5, [%0]" : : "r"(vectorBufferB[i + 2]) : "x4", "x5");
+      __asm__ __volatile__("stnp x6, x7, [%0]" : : "r"(vectorBufferB[i + 3]) : "x6", "x7");
+      __asm__ __volatile__("stnp x8, x9, [%0]" : : "r"(vectorBufferB[i + 4]) : "x8", "x9");
+      __asm__ __volatile__("stnp x10, x11, [%0]" : : "r"(vectorBufferB[i + 5]) : "x10", "x11");
+      __asm__ __volatile__("stnp x12, x13, [%0]" : : "r"(vectorBufferB[i + 6]) : "x12", "x13");
+      __asm__ __volatile__("stnp x14, x15, [%0]" : : "r"(vectorBufferB[i + 7]) : "x14", "x15");
+    }
 #else
-    throw std::invalid_argument("Unsupported architecture");
+#error "Unsupported architecture";
 #endif
 
     // for (std::size_t i = 0; i < this->bufferSize / sizeof(int64_t); i++)

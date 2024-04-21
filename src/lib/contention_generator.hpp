@@ -14,6 +14,11 @@
  * @brief Vector lane size
  */
 #define LANE_SIZE 32
+#elif __ARM_NEON__
+/**
+ * @brief Vector lane size
+ */
+#define LANE_SIZE 16
 #else
 /**
  * @brief Vector lane size
@@ -111,13 +116,7 @@ namespace covert_channel
     /**
      * @brief Buffer alignment (bytes)
      */
-    static const std::size_t alignment =
-#ifdef __AVX2__
-        16 * LANE_SIZE
-#else
-        16
-#endif
-        ;
+    static const std::size_t alignment = 16 * LANE_SIZE;
 
     /**
      * @brief Buffer size (bytes)
