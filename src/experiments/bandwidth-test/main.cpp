@@ -1,6 +1,6 @@
 /**
  * @file Standalone bandwidth test
- * @details Build by running `make` and run by running `./build/bandwidth-test <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/bandwidth-test 32 64 1073741824`)
+ * @details Build by running `make` and run by running `./build/bandwidth-test <mode> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/bandwidth-test copy 32 64 1073741824`)
  */
 
 #include <chrono>
@@ -13,19 +13,20 @@
 int main(int argc, char **argv)
 {
   // Print usage
-  if (argc != 4)
+  if (argc != 5)
   {
-    std::cerr << "Usage: " << argv[0] << " <warmup iterations> <run iterations> <buffer size in bytes>" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <mode> <warmup iterations> <run iterations> <buffer size in bytes>" << std::endl;
     return 1;
   }
 
   // Parse arguments
-  std::size_t warmupIterations = strtoul(argv[1], NULL, 0);
-  std::size_t runIterations = strtoul(argv[2], NULL, 0);
-  std::size_t bufferSize = strtoul(argv[3], NULL, 0);
+  covert_channel::contention_mode mode = covert_channel::contention_mode(argv[1]);
+  std::size_t warmupIterations = strtoul(argv[2], NULL, 0);
+  std::size_t runIterations = strtoul(argv[3], NULL, 0);
+  std::size_t bufferSize = strtoul(argv[4], NULL, 0);
 
   // Validate arguments
-  if (warmupIterations < 0 || runIterations <= 0 || bufferSize <= 0)
+  if (runIterations == 0 || bufferSize == 0)
   {
     std::cerr << "Invalid arguments" << std::endl;
     return 1;
@@ -44,7 +45,7 @@ int main(int argc, char **argv)
     std::size_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
     // Run
-    double bandwidth = generator.run(covert_channel::contention_mode::WRITE);
+    double bandwidth = generator.run(mode);
 
     // Print the result
     std::cout << "warmup," << bandwidth << "," << time << std::endl;
@@ -58,7 +59,7 @@ int main(int argc, char **argv)
     std::size_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
     // Run
-    double bandwidth = generator.run(covert_channel::contention_mode::WRITE);
+    double bandwidth = generator.run(mode);
 
     // Save the result
     bandwidths[iteration] = bandwidth;
@@ -92,12 +93,12 @@ int main(int argc, char **argv)
   }
 
   // Compute the mean
-  mean /= runIterations;
+  mean /= static_cast<double>(runIterations);
 
   for (std::size_t iteration = 0; iteration < runIterations; iteration++)
   {
     // Update the standard deviation
-    stddev += (bandwidths[iteration] - mean) * (bandwidths[iteration] - mean) / (runIterations - 1);
+    stddev += (bandwidths[iteration] - mean) * (bandwidths[iteration] - mean) / (static_cast<double>(runIterations) - 1);
   }
 
   // Compute the standard deviation

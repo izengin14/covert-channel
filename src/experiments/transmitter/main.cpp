@@ -27,7 +27,7 @@ int main(int argc, char **argv)
   std::string message = argv[3];
 
   // Validate arguments
-  if (bufferSize <= 0 || message.empty())
+  if (bufferSize == 0 || message.empty())
   {
     std::cerr << "Invalid arguments" << std::endl;
     return 1;

@@ -6,6 +6,8 @@
 
 #include <cstddef>
 #include <immintrin.h>
+#include <string>
+#include <unordered_map>
 
 /**
  * @brief Covert channel namespace
@@ -13,24 +15,67 @@
 namespace covert_channel
 {
   /**
-   * @brief Contention mode
+   * @brief Contention mode class
    */
-  enum contention_mode
+  class contention_mode
   {
+  public:
     /**
-     * @brief Only read from the buffer
+     * @brief Contention mode
      */
-    READ,
+    enum Value
+    {
+      /**
+       * @brief Only read from the buffer
+       */
+      READ,
+
+      /**
+       * @brief Only write to the buffer
+       */
+      WRITE,
+
+      /**
+       * @brief Read from and write to the buffer
+       */
+      COPY
+    };
 
     /**
-     * @brief Only write to the buffer
+     * @brief Contention mode value constructor
+     * @param _value Enum value
      */
-    WRITE,
+    constexpr contention_mode(Value _value) : value(_value) {}
 
     /**
-     * @brief Read from and write to the buffer
+     * @brief Contention mode string constructor
+     * @param mode Contention mode string
+     * @throws std::invalid_argument Invalid contention mode
      */
-    COPY
+    contention_mode(std::string mode);
+
+    /**
+     * @brief Contention mode value operator
+     */
+    constexpr operator Value() const { return value; }
+
+    /**
+     * @brief Contention mode boolean operator (deleted)
+     */
+    explicit operator bool() const = delete;
+
+    /**
+     * @brief Convert a string to a contention mode
+     * @param mode Contention mode string
+     * @return Contention mode
+     */
+    const std::string to_string();
+
+  private:
+    /**
+     * @brief Contention mode
+     */
+    Value value;
   };
 
   /**
@@ -44,23 +89,7 @@ namespace covert_channel
      */
     static const std::size_t alignment =
 #ifdef __AVX2__
-        sizeof(__m256i)
-#else
-        16
-#endif
-        ;
-
-    /**
-     * @brief Loop stride (bytes)
-     */
-    static const std::size_t stride = 16;
-
-    /**
-     * @brief Loop buffer size divider
-    */
-    static const std::size_t loopBufferSizeDivider =
-#ifdef __AVX2__
-        sizeof(__m256i)
+        16 * sizeof(__m256i)
 #else
         16
 #endif
@@ -72,9 +101,14 @@ namespace covert_channel
     std::size_t bufferSize;
 
     /**
-     * @brief Buffer
+     * @brief Buffer A
      */
-    void *buffer;
+    void *bufferA;
+
+    /**
+     * @brief Buffer B
+     */
+    void *bufferB;
 
   public:
     /**

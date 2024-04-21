@@ -10,6 +10,7 @@
       "request": "launch",
       "program": "${workspaceFolder}/build/bandwidth-test",
       "args": [
+        "copy",
         "32",
         "64",
         "1073741824"
