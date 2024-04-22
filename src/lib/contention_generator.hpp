@@ -27,18 +27,6 @@
 #endif
 
 /**
- * @brief Vector element structure
- * @details This structure is used to optimize the pointer arithmetic in the contention generator
- */
-struct vector_element_s
-{
-  /**
-   * @brief Vector element padding
-   */
-  uint8_t padding[LANE_SIZE];
-};
-
-/**
  * @brief Covert channel namespace
  */
 namespace covert_channel

@@ -74,60 +74,89 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 {
   auto start = std::chrono::steady_clock::now();
 
-  vector_element_s *vectorBufferA = static_cast<vector_element_s *>(this->bufferA);
-  vector_element_s *vectorBufferB = static_cast<vector_element_s *>(this->bufferB);
-
   // Generate contention
   switch (mode)
   {
   case covert_channel::contention_mode::Value::READ:
   {
 #ifdef __AVX2__
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
-    {
-      __asm__ __volatile__(
-          "lea (%[vectorBufferA]), %%rsi\n" // Load the address of vectorBufferA to source index (rsi)
-          "vmovntdqa (%%rsi), %%ymm0\n"
-          "vmovntdqa 32(%%rsi), %%ymm1\n"
-          "vmovntdqa 64(%%rsi), %%ymm2\n"
-          "vmovntdqa 96(%%rsi), %%ymm3\n"
-          "vmovntdqa 128(%%rsi), %%ymm4\n"
-          "vmovntdqa 160(%%rsi), %%ymm5\n"
-          "vmovntdqa 192(%%rsi), %%ymm6\n"
-          "vmovntdqa 224(%%rsi), %%ymm7\n"
-          "vmovntdqa 256(%%rsi), %%ymm8\n"
-          "vmovntdqa 288(%%rsi), %%ymm9\n"
-          "vmovntdqa 320(%%rsi), %%ymm10\n"
-          "vmovntdqa 352(%%rsi), %%ymm11\n"
-          "vmovntdqa 384(%%rsi), %%ymm12\n"
-          "vmovntdqa 416(%%rsi), %%ymm13\n"
-          "vmovntdqa 448(%%rsi), %%ymm14\n"
-          "vmovntdqa 480(%%rsi), %%ymm15\n"
-          : : [vectorBufferA] "r"(&vectorBufferA[i])
-          : "rsi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
-    }
+    __asm__ __volatile__(
+        // Load the size of the buffers to rcx
+        "lea (%[bufferSize]), %%rcx\n"
+        // Load the address of buffer A to source index (rsi)
+        "lea (%[bufferA]), %%rsi\n"
+
+        // Skip the loop if less than 512 bytes
+        "cmp $512, %%rcx\n"
+        "jl 2f\n"
+
+        // Loop
+        "1:\n"
+        "vmovntdqa (%%rsi), %%ymm0\n"
+        "vmovntdqa 32(%%rsi), %%ymm0\n"
+        "vmovntdqa 64(%%rsi), %%ymm0\n"
+        "vmovntdqa 96(%%rsi), %%ymm0\n"
+        "vmovntdqa 128(%%rsi), %%ymm0\n"
+        "vmovntdqa 160(%%rsi), %%ymm0\n"
+        "vmovntdqa 192(%%rsi), %%ymm0\n"
+        "vmovntdqa 224(%%rsi), %%ymm0\n"
+        "vmovntdqa 256(%%rsi), %%ymm0\n"
+        "vmovntdqa 288(%%rsi), %%ymm0\n"
+        "vmovntdqa 320(%%rsi), %%ymm0\n"
+        "vmovntdqa 352(%%rsi), %%ymm0\n"
+        "vmovntdqa 384(%%rsi), %%ymm0\n"
+        "vmovntdqa 416(%%rsi), %%ymm0\n"
+        "vmovntdqa 448(%%rsi), %%ymm0\n"
+        "vmovntdqa 480(%%rsi), %%ymm0\n"
+
+        // Loop iteration
+        "add $512, %%rsi\n"
+        "sub $512, %%rcx\n"
+        "cmp $512, %%rcx\n"
+        "jge 1b\n"
+
+        // End of the loop
+        "2:\n"
+        : : [bufferSize] "r"(this->bufferSize), [bufferA] "r"(this->bufferA)
+        : "rcx", "rsi", "cc", "ymm0");
 #elif __ARM_NEON
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 8)
-    {
-      __asm__ __volatile__(
-          "ldnp x0, x1, [%0]\n"
-          "ldnp x0, x1, [%1]\n"
-          "ldnp x0, x1, [%2]\n"
-          "ldnp x0, x1, [%3]\n"
-          "ldnp x0, x1, [%4]\n"
-          "ldnp x0, x1, [%5]\n"
-          "ldnp x0, x1, [%6]\n"
-          "ldnp x0, x1, [%7]"
-          : : "r"(&vectorBufferA[i]),
-              "r"(&vectorBufferA[i + 1]),
-              "r"(&vectorBufferA[i + 2]),
-              "r"(&vectorBufferA[i + 3]),
-              "r"(&vectorBufferA[i + 4]),
-              "r"(&vectorBufferA[i + 5]),
-              "r"(&vectorBufferA[i + 6]),
-              "r"(&vectorBufferA[i + 7])
-          : "x0", "x1");
-    }
+    __asm__ __volatile__(
+        // Load the size of the buffers to x8
+        "mov x8, %[bufferSize]\n"
+        // Load the address of buffer A to x9
+        "mov x9, %[bufferA]\n"
+
+        // Skip the loop if less than 256 bytes
+        "cmp x8, #256\n"
+        "blt end\n"
+
+        // Loop
+        "1:\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+
+        // Loop iteration
+        "sub x8, x8, #256\n"
+        "cbnz x8, 1b\n"
+
+        // End of the loop
+        "2:\n"
+        : : [bufferSize] "r"(this->bufferSize), [bufferA] "r"(this->bufferA)
+        : "cc", "x0", "x1", "x8", "x9");
 #else
 #error "Unsupported architecture";
 #endif
@@ -137,53 +166,87 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   case covert_channel::contention_mode::Value::WRITE:
   {
 #ifdef __AVX2__
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
-    {
+    __asm__ __volatile__(
+        // Load the size of the buffers to rcx
+        "lea (%[bufferSize]), %%rcx\n"
+        // Load the address of buffer B to destination index (rdi)
+        "lea (%[bufferB]), %%rdi\n"
 
-      __asm__ __volatile__(
-          "lea (%[vectorBufferB]), %%rdi\n" // Load the address of vectorBufferB to destination index (rdi)
-          "vxorps %%ymm0, %%ymm0, %%ymm0\n" // Zero out the ymm0 register (XOR it with itself)
-          "vmovntdq %%ymm0, (%%rdi)\n"
-          "vmovntdq %%ymm1, 32(%%rdi)\n"
-          "vmovntdq %%ymm2, 64(%%rdi)\n"
-          "vmovntdq %%ymm3, 96(%%rdi)\n"
-          "vmovntdq %%ymm4, 128(%%rdi)\n"
-          "vmovntdq %%ymm5, 160(%%rdi)\n"
-          "vmovntdq %%ymm6, 192(%%rdi)\n"
-          "vmovntdq %%ymm7, 224(%%rdi)\n"
-          "vmovntdq %%ymm8, 256(%%rdi)\n"
-          "vmovntdq %%ymm9, 288(%%rdi)\n"
-          "vmovntdq %%ymm10, 320(%%rdi)\n"
-          "vmovntdq %%ymm11, 352(%%rdi)\n"
-          "vmovntdq %%ymm12, 384(%%rdi)\n"
-          "vmovntdq %%ymm13, 416(%%rdi)\n"
-          "vmovntdq %%ymm14, 448(%%rdi)\n"
-          "vmovntdq %%ymm15, 480(%%rdi)\n"
-          : : [vectorBufferB] "r"(&vectorBufferB[i])
-          : "rdi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
-    }
+        // Skip the loop if less than 512 bytes
+        "cmp $512, %%rcx\n"
+        "jl 2f\n"
+
+        // Zero out the ymm0 register (XOR it with itself)
+        "vxorps %%ymm0, %%ymm0, %%ymm0\n"
+
+        // Loop
+        "1:\n"
+        "vmovntdq %%ymm0, (%%rdi)\n"
+        "vmovntdq %%ymm0, 32(%%rdi)\n"
+        "vmovntdq %%ymm0, 64(%%rdi)\n"
+        "vmovntdq %%ymm0, 96(%%rdi)\n"
+        "vmovntdq %%ymm0, 128(%%rdi)\n"
+        "vmovntdq %%ymm0, 160(%%rdi)\n"
+        "vmovntdq %%ymm0, 192(%%rdi)\n"
+        "vmovntdq %%ymm0, 224(%%rdi)\n"
+        "vmovntdq %%ymm0, 256(%%rdi)\n"
+        "vmovntdq %%ymm0, 288(%%rdi)\n"
+        "vmovntdq %%ymm0, 320(%%rdi)\n"
+        "vmovntdq %%ymm0, 352(%%rdi)\n"
+        "vmovntdq %%ymm0, 384(%%rdi)\n"
+        "vmovntdq %%ymm0, 416(%%rdi)\n"
+        "vmovntdq %%ymm0, 448(%%rdi)\n"
+        "vmovntdq %%ymm0, 480(%%rdi)\n"
+
+        // Loop iteration
+        "add $512, %%rdi\n"
+        "sub $512, %%rcx\n"
+        "cmp $512, %%rcx\n"
+        "jge 1b\n"
+
+        // End of the loop
+        "2:\n"
+        : : [bufferSize] "r"(this->bufferSize), [bufferB] "r"(this->bufferB)
+        : "rcx", "rdi", "memory", "cc",
+          "ymm0");
 #elif __ARM_NEON
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 8)
-    {
-      __asm__ __volatile__(
-          "stnp x0, x1, [%0]\n"
-          "stnp x0, x1, [%1]\n"
-          "stnp x0, x1, [%2]\n"
-          "stnp x0, x1, [%3]\n"
-          "stnp x0, x1, [%4]\n"
-          "stnp x0, x1, [%5]\n"
-          "stnp x0, x1, [%6]\n"
-          "stnp x0, x1, [%7]"
-          : : "r"(&vectorBufferB[i]),
-              "r"(&vectorBufferB[i + 1]),
-              "r"(&vectorBufferB[i + 2]),
-              "r"(&vectorBufferB[i + 3]),
-              "r"(&vectorBufferB[i + 4]),
-              "r"(&vectorBufferB[i + 5]),
-              "r"(&vectorBufferB[i + 6]),
-              "r"(&vectorBufferB[i + 7])
-          : "x0", "x1");
-    }
+    __asm__ __volatile__(
+        // Load the size of the buffers to x8
+        "mov x8, %[bufferSize]\n"
+        // Load the address of buffer B to x10
+        "mov x10, %[bufferB]\n"
+
+        // Skip the loop if less than 256 bytes
+        "cmp x8, #256\n"
+        "blt end\n"
+
+        // Loop
+        "1:\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+
+        // Loop iteration
+        "sub x8, x8, #256\n"
+        "cbnz x8, 1b\n"
+
+        // End of the loop
+        "2:\n"
+        : : [bufferSize] "r"(this->bufferSize), [bufferB] "r"(this->bufferB)
+        : "memory", "cc", "x0", "x1", "x8", "x10");
 #else
 #error "Unsupported architecture";
 #endif
@@ -199,68 +262,122 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
     // }
 
 #ifdef __AVX2__
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
-    {
-      __asm__ __volatile__(
-          "lea (%[vectorBufferA]), %%rsi\n" // Load the address of vectorBufferA to source index (rsi)
-          "lea (%[vectorBufferB]), %%rdi\n" // Load the address of vectorBufferB to destination index (rdi)
-          "vmovntdqa (%%rsi), %%ymm0\n"
-          "vmovntdqa 32(%%rsi), %%ymm1\n"
-          "vmovntdqa 64(%%rsi), %%ymm2\n"
-          "vmovntdqa 96(%%rsi), %%ymm3\n"
-          "vmovntdqa 128(%%rsi), %%ymm4\n"
-          "vmovntdqa 160(%%rsi), %%ymm5\n"
-          "vmovntdqa 192(%%rsi), %%ymm6\n"
-          "vmovntdqa 224(%%rsi), %%ymm7\n"
-          "vmovntdqa 256(%%rsi), %%ymm8\n"
-          "vmovntdqa 288(%%rsi), %%ymm9\n"
-          "vmovntdqa 320(%%rsi), %%ymm10\n"
-          "vmovntdqa 352(%%rsi), %%ymm11\n"
-          "vmovntdqa 384(%%rsi), %%ymm12\n"
-          "vmovntdqa 416(%%rsi), %%ymm13\n"
-          "vmovntdqa 448(%%rsi), %%ymm14\n"
-          "vmovntdqa 480(%%rsi), %%ymm15\n"
-          "vmovntdq %%ymm0, (%%rdi)\n"
-          "vmovntdq %%ymm1, 32(%%rdi)\n"
-          "vmovntdq %%ymm2, 64(%%rdi)\n"
-          "vmovntdq %%ymm3, 96(%%rdi)\n"
-          "vmovntdq %%ymm4, 128(%%rdi)\n"
-          "vmovntdq %%ymm5, 160(%%rdi)\n"
-          "vmovntdq %%ymm6, 192(%%rdi)\n"
-          "vmovntdq %%ymm7, 224(%%rdi)\n"
-          "vmovntdq %%ymm8, 256(%%rdi)\n"
-          "vmovntdq %%ymm9, 288(%%rdi)\n"
-          "vmovntdq %%ymm10, 320(%%rdi)\n"
-          "vmovntdq %%ymm11, 352(%%rdi)\n"
-          "vmovntdq %%ymm12, 384(%%rdi)\n"
-          "vmovntdq %%ymm13, 416(%%rdi)\n"
-          "vmovntdq %%ymm14, 448(%%rdi)\n"
-          "vmovntdq %%ymm15, 480(%%rdi)\n"
-          : : [vectorBufferA] "r"(&vectorBufferA[i]), [vectorBufferB] "r"(&vectorBufferB[i])
-          : "rsi", "rdi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
-    }
+    __asm__ __volatile__(
+        // Load the size of the buffers to rcx
+        "lea (%[bufferSize]), %%rcx\n"
+        // Load the address of buffer A to source index (rsi)
+        "lea (%[bufferA]), %%rsi\n"
+        // Load the address of buffer B to destination index (rdi)
+        "lea (%[bufferB]), %%rdi\n"
+
+        // Skip the loop if less than 512 bytes
+        "cmp $512, %%rcx\n"
+        "jl 2f\n"
+
+        // Loop
+        "1:\n"
+        "vmovntdqa (%%rsi), %%ymm0\n"
+        "vmovntdqa 32(%%rsi), %%ymm1\n"
+        "vmovntdqa 64(%%rsi), %%ymm2\n"
+        "vmovntdqa 96(%%rsi), %%ymm3\n"
+        "vmovntdqa 128(%%rsi), %%ymm4\n"
+        "vmovntdqa 160(%%rsi), %%ymm5\n"
+        "vmovntdqa 192(%%rsi), %%ymm6\n"
+        "vmovntdqa 224(%%rsi), %%ymm7\n"
+        "vmovntdqa 256(%%rsi), %%ymm8\n"
+        "vmovntdqa 288(%%rsi), %%ymm9\n"
+        "vmovntdqa 320(%%rsi), %%ymm10\n"
+        "vmovntdqa 352(%%rsi), %%ymm11\n"
+        "vmovntdqa 384(%%rsi), %%ymm12\n"
+        "vmovntdqa 416(%%rsi), %%ymm13\n"
+        "vmovntdqa 448(%%rsi), %%ymm14\n"
+        "vmovntdqa 480(%%rsi), %%ymm15\n"
+        "vmovntdq %%ymm0, (%%rdi)\n"
+        "vmovntdq %%ymm1, 32(%%rdi)\n"
+        "vmovntdq %%ymm2, 64(%%rdi)\n"
+        "vmovntdq %%ymm3, 96(%%rdi)\n"
+        "vmovntdq %%ymm4, 128(%%rdi)\n"
+        "vmovntdq %%ymm5, 160(%%rdi)\n"
+        "vmovntdq %%ymm6, 192(%%rdi)\n"
+        "vmovntdq %%ymm7, 224(%%rdi)\n"
+        "vmovntdq %%ymm8, 256(%%rdi)\n"
+        "vmovntdq %%ymm9, 288(%%rdi)\n"
+        "vmovntdq %%ymm10, 320(%%rdi)\n"
+        "vmovntdq %%ymm11, 352(%%rdi)\n"
+        "vmovntdq %%ymm12, 384(%%rdi)\n"
+        "vmovntdq %%ymm13, 416(%%rdi)\n"
+        "vmovntdq %%ymm14, 448(%%rdi)\n"
+        "vmovntdq %%ymm15, 480(%%rdi)\n"
+
+        // Loop iteration
+        "add $512, %%rsi\n"
+        "add $512, %%rdi\n"
+        "sub $512, %%rcx\n"
+        "cmp $512, %%rcx\n"
+        "jge 1b\n"
+
+        // End of the loop
+        "2:\n"
+        : : [bufferSize] "r"(this->bufferSize), [bufferA] "r"(this->bufferA), [bufferB] "r"(this->bufferB)
+        : "rcx", "rsi", "rdi", "memory", "cc",
+          "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
+          "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
 #elif __ARM_NEON
-    for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 4)
-    {
-      __asm__ __volatile__(
-          "ldnp x0, x1, [%0]\n"
-          "ldnp x2, x3, [%1]\n"
-          "ldnp x4, x5, [%2]\n"
-          "ldnp x6, x7, [%3]\n"
-          "stnp x0, x1, [%4]\n"
-          "stnp x2, x3, [%5]\n"
-          "stnp x4, x5, [%6]\n"
-          "stnp x6, x7, [%7]"
-          : : "r"(&vectorBufferA[i]),
-              "r"(&vectorBufferA[i + 1]),
-              "r"(&vectorBufferA[i + 2]),
-              "r"(&vectorBufferA[i + 3]),
-              "r"(&vectorBufferB[i]),
-              "r"(&vectorBufferB[i + 1]),
-              "r"(&vectorBufferB[i + 2]),
-              "r"(&vectorBufferB[i + 3])
-          : "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7");
-    }
+    __asm__ __volatile__(
+        // Load the size of the buffers to x8
+        "mov x8, %[bufferSize]\n"
+        // Load the address of buffer A to x9
+        "mov x9, %[bufferA]\n"
+        // Load the address of buffer B to x10
+        "mov x10, %[bufferB]\n"
+
+        // Skip the loop if less than 256 bytes
+        "cmp x8, #256\n"
+        "blt end\n"
+
+        // Loop
+        "1:\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x2, x3, [x9], #16\n"
+        "ldnp x4, x5, [x9], #16\n"
+        "ldnp x6, x7, [x9], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x2, x3, [x10], #16\n"
+        "stnp x4, x5, [x10], #16\n"
+        "stnp x6, x7, [x10], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x2, x3, [x9], #16\n"
+        "ldnp x4, x5, [x9], #16\n"
+        "ldnp x6, x7, [x9], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x2, x3, [x10], #16\n"
+        "stnp x4, x5, [x10], #16\n"
+        "stnp x6, x7, [x10], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x2, x3, [x9], #16\n"
+        "ldnp x4, x5, [x9], #16\n"
+        "ldnp x6, x7, [x9], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x2, x3, [x10], #16\n"
+        "stnp x4, x5, [x10], #16\n"
+        "stnp x6, x7, [x10], #16\n"
+        "ldnp x0, x1, [x9], #16\n"
+        "ldnp x2, x3, [x9], #16\n"
+        "ldnp x4, x5, [x9], #16\n"
+        "ldnp x6, x7, [x9], #16\n"
+        "stnp x0, x1, [x10], #16\n"
+        "stnp x2, x3, [x10], #16\n"
+        "stnp x4, x5, [x10], #16\n"
+        "stnp x6, x7, [x10], #16\n"
+
+        // Loop iteration
+        "sub x8, x8, #256\n"
+        "cbnz x8, 1b\n"
+
+        // End of the loop
+        "2:\n"
+        : : [bufferSize] "r"(this->bufferSize), [bufferA] "r"(this->bufferA), [bufferB] "r"(this->bufferB)
+        : "memory", "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10");
 #else
 #error "Unsupported architecture";
 #endif
@@ -280,8 +397,10 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   break;
 
   default:
+  {
     throw std::invalid_argument("Invalid/unsupported contention mode");
-    break;
+  }
+  break;
   }
 
   auto end = std::chrono::steady_clock::now();
