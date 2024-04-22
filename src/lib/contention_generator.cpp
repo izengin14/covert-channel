@@ -86,39 +86,25 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
       __asm__ __volatile__(
-          "vmovntdqa %0, %%ymm0\n"
-          "vmovntdqa %1, %%ymm0\n"
-          "vmovntdqa %2, %%ymm0\n"
-          "vmovntdqa %3, %%ymm0\n"
-          "vmovntdqa %4, %%ymm0\n"
-          "vmovntdqa %5, %%ymm0\n"
-          "vmovntdqa %6, %%ymm0\n"
-          "vmovntdqa %7, %%ymm0\n"
-          "vmovntdqa %8, %%ymm0\n"
-          "vmovntdqa %9, %%ymm0\n"
-          "vmovntdqa %10, %%ymm0\n"
-          "vmovntdqa %11, %%ymm0\n"
-          "vmovntdqa %12, %%ymm0\n"
-          "vmovntdqa %13, %%ymm0\n"
-          "vmovntdqa %14, %%ymm0\n"
-          "vmovntdqa %15, %%ymm0"
-          : : "m"(vectorBufferA[i]),
-              "m"(vectorBufferA[i + 1]),
-              "m"(vectorBufferA[i + 2]),
-              "m"(vectorBufferA[i + 3]),
-              "m"(vectorBufferA[i + 4]),
-              "m"(vectorBufferA[i + 5]),
-              "m"(vectorBufferA[i + 6]),
-              "m"(vectorBufferA[i + 7]),
-              "m"(vectorBufferA[i + 8]),
-              "m"(vectorBufferA[i + 9]),
-              "m"(vectorBufferA[i + 10]),
-              "m"(vectorBufferA[i + 11]),
-              "m"(vectorBufferA[i + 12]),
-              "m"(vectorBufferA[i + 13]),
-              "m"(vectorBufferA[i + 14]),
-              "m"(vectorBufferA[i + 15])
-          : "ymm0");
+          "lea (%[vectorBufferA]), %%rsi\n" // Load the address of vectorBufferA to source index (rsi)
+          "vmovntdqa (%%rsi), %%ymm0\n"
+          "vmovntdqa 32(%%rsi), %%ymm1\n"
+          "vmovntdqa 64(%%rsi), %%ymm2\n"
+          "vmovntdqa 96(%%rsi), %%ymm3\n"
+          "vmovntdqa 128(%%rsi), %%ymm4\n"
+          "vmovntdqa 160(%%rsi), %%ymm5\n"
+          "vmovntdqa 192(%%rsi), %%ymm6\n"
+          "vmovntdqa 224(%%rsi), %%ymm7\n"
+          "vmovntdqa 256(%%rsi), %%ymm8\n"
+          "vmovntdqa 288(%%rsi), %%ymm9\n"
+          "vmovntdqa 320(%%rsi), %%ymm10\n"
+          "vmovntdqa 352(%%rsi), %%ymm11\n"
+          "vmovntdqa 384(%%rsi), %%ymm12\n"
+          "vmovntdqa 416(%%rsi), %%ymm13\n"
+          "vmovntdqa 448(%%rsi), %%ymm14\n"
+          "vmovntdqa 480(%%rsi), %%ymm15\n"
+          : : [vectorBufferA] "r"(&vectorBufferA[i])
+          : "rsi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
     }
 #elif __ARM_NEON
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 8)
@@ -153,26 +139,28 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 #ifdef __AVX2__
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
+
       __asm__ __volatile__(
-          "vxorps %%ymm0, %%ymm0, %%ymm0\n"
-          "vmovntdq %0, %%ymm0\n"
-          "vmovntdq %1, %%ymm0\n"
-          "vmovntdq %2, %%ymm0\n"
-          "vmovntdq %3, %%ymm0\n"
-          "vmovntdq %4, %%ymm0\n"
-          "vmovntdq %5, %%ymm0\n"
-          "vmovntdq %6, %%ymm0\n"
-          "vmovntdq %7, %%ymm0\n"
-          "vmovntdq %8, %%ymm0\n"
-          "vmovntdq %9, %%ymm0\n"
-          "vmovntdq %10, %%ymm0\n"
-          "vmovntdq %11, %%ymm0\n"
-          "vmovntdq %12, %%ymm0\n"
-          "vmovntdq %13, %%ymm0\n"
-          "vmovntdq %14, %%ymm0\n"
-          "vmovntdq %15, %%ymm0"
-          : "=m"(vectorBufferB[i]) "=m"(vectorBufferB[i + 1]) "=m"(vectorBufferB[i + 2]) "=m"(vectorBufferB[i + 3]) "=m"(vectorBufferB[i + 4]) "=m"(vectorBufferB[i + 5]) "=m"(vectorBufferB[i + 6]) "=m"(vectorBufferB[i + 7]) "=m"(vectorBufferB[i + 8]) "=m"(vectorBufferB[i + 9]) "=m"(vectorBufferB[i + 10]) "=m"(vectorBufferB[i + 11]) "=m"(vectorBufferB[i + 12]) "=m"(vectorBufferB[i + 13]) "=m"(vectorBufferB[i + 14]) "=m"(vectorBufferB[i + 15])
-          : : "ymm0");
+          "lea (%[vectorBufferB]), %%rdi\n" // Load the address of vectorBufferB to destination index (rdi)
+          "vxorps %%ymm0, %%ymm0, %%ymm0\n" // Zero out the ymm0 register (XOR it with itself)
+          "vmovntdq %%ymm0, (%%rdi)\n"
+          "vmovntdq %%ymm1, 32(%%rdi)\n"
+          "vmovntdq %%ymm2, 64(%%rdi)\n"
+          "vmovntdq %%ymm3, 96(%%rdi)\n"
+          "vmovntdq %%ymm4, 128(%%rdi)\n"
+          "vmovntdq %%ymm5, 160(%%rdi)\n"
+          "vmovntdq %%ymm6, 192(%%rdi)\n"
+          "vmovntdq %%ymm7, 224(%%rdi)\n"
+          "vmovntdq %%ymm8, 256(%%rdi)\n"
+          "vmovntdq %%ymm9, 288(%%rdi)\n"
+          "vmovntdq %%ymm10, 320(%%rdi)\n"
+          "vmovntdq %%ymm11, 352(%%rdi)\n"
+          "vmovntdq %%ymm12, 384(%%rdi)\n"
+          "vmovntdq %%ymm13, 416(%%rdi)\n"
+          "vmovntdq %%ymm14, 448(%%rdi)\n"
+          "vmovntdq %%ymm15, 480(%%rdi)\n"
+          : : [vectorBufferB] "r"(&vectorBufferB[i])
+          : "rdi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
     }
 #elif __ARM_NEON
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 8)
@@ -214,41 +202,42 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
       __asm__ __volatile__(
-          "vmovntdqa %0, %%ymm0\n"
-          "vmovntdqa %1, %%ymm1\n"
-          "vmovntdqa %2, %%ymm2\n"
-          "vmovntdqa %3, %%ymm3\n"
-          "vmovntdqa %4, %%ymm4\n"
-          "vmovntdqa %5, %%ymm5\n"
-          "vmovntdqa %6, %%ymm6\n"
-          "vmovntdqa %7, %%ymm7\n"
-          "vmovntdqa %8, %%ymm8\n"
-          "vmovntdqa %9, %%ymm9\n"
-          "vmovntdqa %10, %%ymm10\n"
-          "vmovntdqa %11, %%ymm11\n"
-          "vmovntdqa %12, %%ymm12\n"
-          "vmovntdqa %13, %%ymm13\n"
-          "vmovntdqa %14, %%ymm14\n"
-          "vmovntdqa %15, %%ymm15\n"
-          "vmovntdq %%ymm0, %0\n"
-          "vmovntdq %%ymm1, %0\n"
-          "vmovntdq %%ymm2, %0\n"
-          "vmovntdq %%ymm3, %0\n"
-          "vmovntdq %%ymm4, %0\n"
-          "vmovntdq %%ymm5, %0\n"
-          "vmovntdq %%ymm6, %0\n"
-          "vmovntdq %%ymm7, %0\n"
-          "vmovntdq %%ymm8, %0\n"
-          "vmovntdq %%ymm9, %0\n"
-          "vmovntdq %%ymm10, %0\n"
-          "vmovntdq %%ymm11, %0\n"
-          "vmovntdq %%ymm12, %0\n"
-          "vmovntdq %%ymm13, %0\n"
-          "vmovntdq %%ymm14, %0\n"
-          "vmovntdq %%ymm15, %0"
-          : "=m"(vectorBufferB[i]) "=m"(vectorBufferB[i + 1]) "=m"(vectorBufferB[i + 2]) "=m"(vectorBufferB[i + 3]) "=m"(vectorBufferB[i + 4]) "=m"(vectorBufferB[i + 5]) "=m"(vectorBufferB[i + 6]) "=m"(vectorBufferB[i + 7]) "=m"(vectorBufferB[i + 8]) "=m"(vectorBufferB[i + 9]) "=m"(vectorBufferB[i + 10]) "=m"(vectorBufferB[i + 11]) "=m"(vectorBufferB[i + 12]) "=m"(vectorBufferB[i + 13]) "=m"(vectorBufferB[i + 14]) "=m"(vectorBufferB[i + 15])
-          : "m"(vectorBufferA[i]) "m"(vectorBufferA[i + 1]) "m"(vectorBufferA[i + 2]) "m"(vectorBufferA[i + 3]) "m"(vectorBufferA[i + 4]) "m"(vectorBufferA[i + 5]) "m"(vectorBufferA[i + 6]) "m"(vectorBufferA[i + 7]) "m"(vectorBufferA[i + 8]) "m"(vectorBufferA[i + 9]) "m"(vectorBufferA[i + 10]) "m"(vectorBufferA[i + 11]) "m"(vectorBufferA[i + 12]) "m"(vectorBufferA[i + 13]) "m"(vectorBufferA[i + 14]) "m"(vectorBufferA[i + 15])
-          : "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+          "lea (%[vectorBufferA]), %%rsi\n" // Load the address of vectorBufferA to source index (rsi)
+          "lea (%[vectorBufferB]), %%rdi\n" // Load the address of vectorBufferB to destination index (rdi)
+          "vmovntdqa (%%rsi), %%ymm0\n"
+          "vmovntdqa 32(%%rsi), %%ymm1\n"
+          "vmovntdqa 64(%%rsi), %%ymm2\n"
+          "vmovntdqa 96(%%rsi), %%ymm3\n"
+          "vmovntdqa 128(%%rsi), %%ymm4\n"
+          "vmovntdqa 160(%%rsi), %%ymm5\n"
+          "vmovntdqa 192(%%rsi), %%ymm6\n"
+          "vmovntdqa 224(%%rsi), %%ymm7\n"
+          "vmovntdqa 256(%%rsi), %%ymm8\n"
+          "vmovntdqa 288(%%rsi), %%ymm9\n"
+          "vmovntdqa 320(%%rsi), %%ymm10\n"
+          "vmovntdqa 352(%%rsi), %%ymm11\n"
+          "vmovntdqa 384(%%rsi), %%ymm12\n"
+          "vmovntdqa 416(%%rsi), %%ymm13\n"
+          "vmovntdqa 448(%%rsi), %%ymm14\n"
+          "vmovntdqa 480(%%rsi), %%ymm15\n"
+          "vmovntdq %%ymm0, (%%rdi)\n"
+          "vmovntdq %%ymm1, 32(%%rdi)\n"
+          "vmovntdq %%ymm2, 64(%%rdi)\n"
+          "vmovntdq %%ymm3, 96(%%rdi)\n"
+          "vmovntdq %%ymm4, 128(%%rdi)\n"
+          "vmovntdq %%ymm5, 160(%%rdi)\n"
+          "vmovntdq %%ymm6, 192(%%rdi)\n"
+          "vmovntdq %%ymm7, 224(%%rdi)\n"
+          "vmovntdq %%ymm8, 256(%%rdi)\n"
+          "vmovntdq %%ymm9, 288(%%rdi)\n"
+          "vmovntdq %%ymm10, 320(%%rdi)\n"
+          "vmovntdq %%ymm11, 352(%%rdi)\n"
+          "vmovntdq %%ymm12, 384(%%rdi)\n"
+          "vmovntdq %%ymm13, 416(%%rdi)\n"
+          "vmovntdq %%ymm14, 448(%%rdi)\n"
+          "vmovntdq %%ymm15, 480(%%rdi)\n"
+          : : [vectorBufferA] "r"(&vectorBufferA[i]), [vectorBufferB] "r"(&vectorBufferB[i])
+          : "rsi", "rdi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7", "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
     }
 #elif __ARM_NEON
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 4)

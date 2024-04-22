@@ -3,7 +3,7 @@
   "tasks": [
     {
       "label": "Build (Debug)",
-      "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j",
+      "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel",
       "type": "shell",
       "args": [],
       "problemMatcher": [
@@ -16,7 +16,7 @@
     },
     {
       "label": "Build (Release)",
-      "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j",
+      "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel",
       "type": "shell",
       "args": [],
       "problemMatcher": [
