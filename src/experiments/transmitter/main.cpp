@@ -1,6 +1,6 @@
 /**
  * @file Standalone transmitter
- * @details Build by running `make` and run by running `./build/transmitter <warmup iterations> <buffer size in bytes> <message>` (e.g.: 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./build/transmitter 32 1073741824 "Hello, world"`)
+ * @details Build by running `make` and run by running `./build/transmitter <mode> <warmup iterations> <buffer size in bytes> <message>` (e.g.: copy mode, 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./build/transmitter copy 32 1073741824 "Hello, world"`)
  */
 
 #include <chrono>
@@ -15,16 +15,17 @@
 int main(int argc, char **argv)
 {
   // Print usage
-  if (argc != 4)
+  if (argc != 5)
   {
-    std::cerr << "Usage: " << argv[0] << " <warmup iterations> <buffer size in bytes> <message>" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <copy> <warmup iterations> <buffer size in bytes> <message>" << std::endl;
     return 1;
   }
 
   // Parse arguments
-  std::size_t warmupIterations = strtoul(argv[1], NULL, 0);
-  std::size_t bufferSize = strtoul(argv[2], NULL, 0);
-  std::string message = argv[3];
+  covert_channel::contention_mode mode = covert_channel::contention_mode(argv[1]);
+  std::size_t warmupIterations = strtoul(argv[2], NULL, 0);
+  std::size_t bufferSize = strtoul(argv[3], NULL, 0);
+  std::string message = argv[4];
 
   // Validate arguments
   if (bufferSize == 0 || message.empty())
@@ -52,7 +53,7 @@ int main(int argc, char **argv)
   for (std::size_t iteration = 0; iteration < warmupIterations; iteration++)
   {
     // Run
-    averageBandwidth += generator.run(covert_channel::contention_mode::WRITE);
+    averageBandwidth += generator.run(mode);
   }
   averageBandwidth /= static_cast<double>(warmupIterations);
 
@@ -67,7 +68,7 @@ int main(int argc, char **argv)
     // Transmit high
     if (bit)
     {
-      generator.run(covert_channel::contention_mode::WRITE);
+      generator.run(mode);
     }
     // Transmit low
     else

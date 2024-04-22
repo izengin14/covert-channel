@@ -1,4 +1,4 @@
-# Bandwidth Tester
+# Transmitter
 
 ## Documentation
 
@@ -7,14 +7,14 @@
 1. Run the bandwidth tester:
 
 ```bash
-./build/bandwidth_test 32 1024 104857600 > bandwidth.csv
+./build/bandwidth-test copy 32 1024 104857600 > src/experiments/transmitter/bandwidth.csv
 ```
 
 2. Run the transmitter (at the same time as the bandwidth tester, but only after the warmup is done):
 
 ```bash
 # U's will result in an alternating bit pattern
-./build/transmitter 4 1073741824 "UUUUU"
+./build/transmitter copy 4 1073741824 "UUUUUUUUUUUUUUUUUUUU"
 ```
 
 3. Analyze the results:
