@@ -3,11 +3,15 @@
  */
 
 #include <chrono>
-#include <immintrin.h>
 #include <iostream>
+#include <locale>
 #include <new>
 #include <stdexcept>
 #include <stdlib.h>
+
+#ifdef __AVX2__
+#include <immintrin.h>
+#endif
 
 #include "contention_generator.hpp"
 
@@ -20,7 +24,10 @@ covert_channel::contention_mode::contention_mode(std::string mode)
 
   // Convert the mode to upper case
   std::string upper = mode;
-  std::transform(upper.begin(), upper.end(), upper.begin(), ::toupper);
+  for (std::string::size_type i = 0; i < upper.length(); ++i)
+  {
+    upper[i] = std::toupper(upper[i], std::locale());
+  }
 
   // Find the mode
   auto it = string_to_contention_mode.find(upper);
@@ -102,22 +109,22 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 #elif __ARM_NEON__
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 1]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 2]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 3]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 4]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 5]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 6]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 7]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 8]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 9]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 10]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 11]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 12]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 13]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 14]) : "x0", "x0");
-      __asm__ __volatile__("ldnp x0, x0, [%0]" : : "r"(vectorBufferA[i + 15]) : "x0", "x0");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 1]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 2]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 3]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 4]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 5]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 6]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 7]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 8]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 9]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 10]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 11]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 12]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 13]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 14]) : "x0", "x1");
+      __asm__ __volatile__("ldnp x0, x1, [%0]" : : "r"(vectorBufferA[i + 15]) : "x0", "x1");
     }
 #else
 #error "Unsupported architecture";
@@ -152,22 +159,22 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 #elif __ARM_NEON__
     for (std::size_t i = 0; i < this->bufferSize / sizeof(vector_element_s); i += 16)
     {
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 1]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 2]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 3]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 4]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 5]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 6]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 7]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 8]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 9]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 10]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 11]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 12]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 13]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 14]) : "x0", "x0");
-      __asm__ __volatile__("stnp x0, x0, [%0]" : : "r"(vectorBufferB[i + 15]) : "x0", "x0");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 1]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 2]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 3]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 4]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 5]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 6]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 7]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 8]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 9]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 10]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 11]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 12]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 13]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 14]) : "x0", "x1");
+      __asm__ __volatile__("stnp x0, x1, [%0]" : : "r"(vectorBufferB[i + 15]) : "x0", "x1");
     }
 #else
 #error "Unsupported architecture";

@@ -21,7 +21,7 @@
 
 ```bash
 cmake -S . -B build
-cmake --build build
+cmake --build build --parallel
 ```
 
 2. Setup the analysis environment:
