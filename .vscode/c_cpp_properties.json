@@ -7,7 +7,7 @@
         ],
         "defines": [
             "__AVX2__",
-            "__ARM_NEON__"
+            "__ARM_NEON"
         ],
         "compilerPath": "/usr/bin/clang",
         "cStandard": "c17",

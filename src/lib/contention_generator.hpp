@@ -14,7 +14,7 @@
  * @brief Vector lane size
  */
 #define LANE_SIZE 32
-#elif __ARM_NEON__
+#elif __ARM_NEON
 /**
  * @brief Vector lane size
  */
