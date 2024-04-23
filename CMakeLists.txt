@@ -37,3 +37,6 @@ add_executable(transmitter src/experiments/transmitter/main.cpp)
 add_library(covert-channel ${LIBRARY_SOURCES})
 target_link_libraries(bandwidth-test covert-channel)
 target_link_libraries(transmitter covert-channel)
+
+find_package(OpenMP REQUIRED)
+target_link_libraries(covert-channel OpenMP::OpenMP_CXX)

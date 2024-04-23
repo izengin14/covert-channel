@@ -11,9 +11,10 @@
       "program": "${workspaceFolder}/build/bandwidth-test",
       "args": [
         "copy",
+        "0",
         "32",
         "64",
-        "1073741824"
+        "104857600"
       ],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
@@ -41,35 +42,11 @@
       "program": "${workspaceFolder}/build/transmitter",
       "args": [
         "copy",
+        "0",
         "32",
-        "1073741824",
+        "104857600",
         "Hello, world"
       ],
-      "stopAtEntry": false,
-      "cwd": "${workspaceFolder}",
-      "environment": [],
-      "externalConsole": false,
-      "MIMode": "gdb",
-      "setupCommands": [
-        {
-          "description": "Enable pretty-printing for gdb",
-          "text": "-enable-pretty-printing",
-          "ignoreFailures": true
-        },
-        {
-          "description": "Set Disassembly Flavor to Intel",
-          "text": "-gdb-set disassembly-flavor intel",
-          "ignoreFailures": true
-        }
-      ],
-      "preLaunchTask": "Build (Debug)"
-    },
-    {
-      "name": "Run tests",
-      "type": "cppdbg",
-      "request": "launch",
-      "program": "${workspaceFolder}/build/tests",
-      "args": [],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

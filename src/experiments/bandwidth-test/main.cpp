@@ -1,29 +1,31 @@
 /**
  * @file Standalone bandwidth test
- * @details Build by running `make` and run by running `./build/bandwidth-test <mode> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/bandwidth-test copy 32 64 1073741824`)
+ * @details Build by running `make` and run by running `./build/bandwidth-test <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, all cores, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/bandwidth-test copy 0 32 64 1073741824`)
  */
 
 #include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <iostream>
+#include <omp.h>
 
 #include "contention_generator.hpp"
 
 int main(int argc, char **argv)
 {
   // Print usage
-  if (argc != 5)
+  if (argc != 6)
   {
-    std::cerr << "Usage: " << argv[0] << " <mode> <warmup iterations> <run iterations> <buffer size in bytes>" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>" << std::endl;
     return 1;
   }
 
   // Parse arguments
   covert_channel::contention_mode mode = covert_channel::contention_mode(argv[1]);
-  std::size_t warmupIterations = strtoul(argv[2], NULL, 0);
-  std::size_t runIterations = strtoul(argv[3], NULL, 0);
-  std::size_t bufferSize = strtoul(argv[4], NULL, 0);
+  std::size_t parallelism = strtoul(argv[2], NULL, 0);
+  std::size_t warmupIterations = strtoul(argv[3], NULL, 0);
+  std::size_t runIterations = strtoul(argv[4], NULL, 0);
+  std::size_t bufferSize = strtoul(argv[5], NULL, 0);
 
   // Validate arguments
   if (runIterations == 0 || bufferSize == 0)
@@ -32,8 +34,14 @@ int main(int argc, char **argv)
     return 1;
   }
 
+  // Set the parallelism
+  if (parallelism == 0)
+  {
+    parallelism = omp_get_max_threads();
+  }
+
   // Initialize the contention generator
-  covert_channel::contention_generator generator(bufferSize);
+  covert_channel::contention_generator generator(parallelism, bufferSize);
 
   // Print the header
   std::cout << "type,bandwidth,time" << std::endl;

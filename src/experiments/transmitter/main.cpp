@@ -1,11 +1,12 @@
 /**
  * @file Standalone transmitter
- * @details Build by running `make` and run by running `./build/transmitter <mode> <warmup iterations> <buffer size in bytes> <message>` (e.g.: copy mode, 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./build/transmitter copy 32 1073741824 "Hello, world"`)
+ * @details Build by running `make` and run by running `./build/transmitter <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <buffer size in bytes> <message>` (e.g.: copy mode, all cores, 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./build/transmitter copy 0 32 1073741824 "Hello, world"`)
  */
 
 #include <chrono>
 #include <cstddef>
 #include <iostream>
+#include <omp.h>
 #include <string>
 #include <thread>
 #include <vector>
@@ -15,23 +16,30 @@
 int main(int argc, char **argv)
 {
   // Print usage
-  if (argc != 5)
+  if (argc != 6)
   {
-    std::cerr << "Usage: " << argv[0] << " <copy> <warmup iterations> <buffer size in bytes> <message>" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <buffer size in bytes> <message>" << std::endl;
     return 1;
   }
 
   // Parse arguments
   covert_channel::contention_mode mode = covert_channel::contention_mode(argv[1]);
-  std::size_t warmupIterations = strtoul(argv[2], NULL, 0);
-  std::size_t bufferSize = strtoul(argv[3], NULL, 0);
-  std::string message = argv[4];
+  std::size_t parallelism = strtoul(argv[2], NULL, 0);
+  std::size_t warmupIterations = strtoul(argv[3], NULL, 0);
+  std::size_t bufferSize = strtoul(argv[4], NULL, 0);
+  std::string message = argv[5];
 
   // Validate arguments
   if (bufferSize == 0 || message.empty())
   {
     std::cerr << "Invalid arguments" << std::endl;
     return 1;
+  }
+
+  // Set the parallelism
+  if (parallelism == 0)
+  {
+    parallelism = omp_get_max_threads();
   }
 
   // Encode the message as a sequence of boolean values representing the binary representation of the message
@@ -46,7 +54,7 @@ int main(int argc, char **argv)
   }
 
   // Initialize the contention generator
-  covert_channel::contention_generator generator(bufferSize);
+  covert_channel::contention_generator generator(parallelism, bufferSize);
 
   // Warm up
   double averageBandwidth = 0.0;

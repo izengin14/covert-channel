@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <unordered_map>
+#include <vector>
 
 #ifdef __AVX2__
 /**
@@ -107,26 +107,32 @@ namespace covert_channel
     static const std::size_t alignment = 16 * LANE_SIZE;
 
     /**
+     * @brief Buffer count
+     */
+    std::size_t bufferCount;
+
+    /**
      * @brief Buffer size (bytes)
      */
     std::size_t bufferSize;
 
     /**
-     * @brief Buffer A
+     * @brief Read buffers
      */
-    void *bufferA;
+    std::vector<void *> readBuffers;
 
     /**
-     * @brief Buffer B
+     * @brief Write buffers
      */
-    void *bufferB;
+    std::vector<void *> writeBuffers;
 
   public:
     /**
      * @brief Construct a new contention generator object
+     * @param bufferCount Buffer count
      * @param bufferSize Buffer size (bytes)
      */
-    contention_generator(std::size_t _bufferSize);
+    contention_generator(std::size_t _bufferCount, std::size_t _bufferSize);
 
     /**
      * @brief Run the contention generator
