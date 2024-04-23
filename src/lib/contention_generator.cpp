@@ -174,7 +174,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
           "2:\n"
 
           // Fence
-          "dsb\n"
+          "dsb sy\n"
           : : [bufferSize] "r"(this->bufferSize), [readBuffer] "r"(this->readBuffers[bufferIndex])
           : "cc", "x0", "x1", "x8", "x9");
     }
@@ -278,7 +278,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
           "2:\n"
 
           // Fence
-          "dsb\n"
+          "dsb sy\n"
           : : [bufferSize] "r"(this->bufferSize), [writeBuffer] "r"(this->writeBuffers[bufferIndex])
           : "memory", "cc", "x0", "x1", "x8", "x10");
     }
@@ -428,7 +428,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
           "2:\n"
 
           // Fence
-          "dsb\n"
+          "dsb sy\n"
           : : [bufferSize] "r"(this->bufferSize), [readBuffer] "r"(this->readBuffers[bufferIndex]), [writeBuffer] "r"(this->writeBuffers[bufferIndex])
           : "memory", "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10");
     }

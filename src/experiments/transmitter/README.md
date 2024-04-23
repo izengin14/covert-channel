@@ -7,7 +7,7 @@
 1. Run the bandwidth tester:
 
 ```bash
-./build/bandwidth-test copy 0 32 1024 104857600 > src/experiments/transmitter/bandwidth.csv
+./build/bandwidth-test copy 0 32 1024 104857600 > ./src/experiments/transmitter/bandwidth.csv
 ```
 
 2. Run the transmitter (at the same time as the bandwidth tester, but only after the warmup is done):
@@ -21,5 +21,5 @@
 
 ```bash
 # Generates bandwidth.png
-./analyze.py
+./src/experiments/transmitter/analyze.py
 ```
