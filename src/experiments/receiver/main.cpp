@@ -1,6 +1,6 @@
 /**
- * @file Standalone bandwidth test
- * @details Build by running `make` and run by running `./build/bandwidth-test <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, all cores, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/bandwidth-test copy 0 32 64 1073741824`)
+ * @file Standalone receiver
+ * @details Build by running `make` and run by running `./build/receiver <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, all cores, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/receiver copy 0 32 64 1073741824`)
  */
 
 #include <chrono>

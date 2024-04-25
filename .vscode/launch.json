@@ -5,10 +5,17 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run bandwidth test",
+      "name": "Receiver Analysis",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/experiments/receiver/analyze.py",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Run receiver",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/build/bandwidth-test",
+      "program": "${workspaceFolder}/build/receiver",
       "args": [
         "copy",
         "0",

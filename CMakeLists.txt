@@ -30,12 +30,12 @@ set_source_files_properties(${ALL_SOURCES} PROPERTIES LINK_FLAGS "-Wl,--no-undef
 include_directories(src/lib)
 
 # Entrypoints
-add_executable(bandwidth-test src/experiments/bandwidth-test/main.cpp)
+add_executable(receiver src/experiments/receiver/main.cpp)
 add_executable(transmitter src/experiments/transmitter/main.cpp)
 
 # Libraries
 add_library(covert-channel ${LIBRARY_SOURCES})
-target_link_libraries(bandwidth-test covert-channel)
+target_link_libraries(receiver covert-channel)
 target_link_libraries(transmitter covert-channel)
 
 find_package(OpenMP REQUIRED)

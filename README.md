@@ -9,7 +9,7 @@
   - `Simple-Notes`: modified [Simple-Notes](https://github.com/SimpleMobileTools/Simple-Notes) application
 - `src/`: source code (Uses the top-level CMake build system)
   - `experiments/`: standalone experiments
-    - `bandwidth_test.cpp`: bandwidth tester application
+    - `receiver.cpp`: receiver application
     - `transmitter.cpp`: transmitter application
   - `lib/`: library source code
     - `contention_generator.cpp`: contention generator definition
