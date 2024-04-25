@@ -42,14 +42,35 @@ int main(int argc, char **argv)
     parallelism = omp_get_max_threads();
   }
 
-  // Encode the message as a sequence of boolean values representing the binary representation of the message
+  // Encode the message differential manchester encoding (0 is transition, 1 is no transition)
   std::vector<bool> encoded;
-  encoded.reserve(message.size() * 8);
+  encoded.reserve(message.size() * 8 * 2);
+
+  bool last = false;
   for (char c : message)
   {
     for (int i = 7; i >= 0; i--)
     {
-      encoded.push_back((c >> i) & 1);
+      // Logic high
+      if ((c >> i) & 1)
+      {
+        // No transition
+        encoded.push_back(!last);
+        encoded.push_back(!last);
+
+        // Invert the last state
+        last = !last;
+      }
+      // Logic low
+      else
+      {
+        // Transition
+        encoded.push_back(!last);
+        encoded.push_back(last);
+
+        // Keep the last state
+        last = last;
+      }
     }
   }
 
@@ -65,32 +86,32 @@ int main(int argc, char **argv)
   }
   averageBandwidth /= static_cast<double>(warmupIterations);
 
-  // Calculate the blank duration (in nanoseconds) based on the average bandwidth
-  std::size_t blankDuration = static_cast<std::size_t>(1.0 / averageBandwidth * 1e9);
+  // Calculate the sleep duration (in nanoseconds) based on the average bandwidth
+  std::size_t sleepDuration = static_cast<std::size_t>(1.0 / averageBandwidth * 1e9);
 
   // Transmit the message
-  for (bool bit : encoded)
+  for (bool high : encoded)
   {
     auto start = std::chrono::steady_clock::now();
 
     // Transmit high
-    if (bit)
+    if (high)
     {
       generator.run(mode);
     }
     // Transmit low
     else
     {
-      std::this_thread::sleep_for(std::chrono::nanoseconds(blankDuration));
+      std::this_thread::sleep_for(std::chrono::nanoseconds(sleepDuration));
     }
 
     auto end = std::chrono::steady_clock::now();
 
     // Update the blank duration
-    blankDuration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    sleepDuration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
 
     // Log
-    std::cerr << (bit ? "High" : "Low") << " for " << blankDuration << " ns" << std::endl;
+    std::cerr << (high ? "High" : "Low") << " for " << sleepDuration << " ns" << std::endl;
   }
 
   return 0;

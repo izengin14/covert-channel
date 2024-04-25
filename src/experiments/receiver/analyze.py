@@ -1,5 +1,17 @@
 #!/usr/bin/env python
 
+"""
+The number of samples per bit after resampling
+"""
+samples_per_bit = 9
+
+"""
+The number of samples per bit tolerance (on either side of the expected value)
+
+This should be less than half of the number of samples per bit
+"""
+samples_per_bit_tolerance = 3
+
 from os.path import dirname, join, realpath
 import matplotlib.pyplot as plt
 import numpy as np
@@ -23,11 +35,8 @@ df.drop(columns=["type"], inplace=True)
 # Compute a rolling average over 7 samples
 df["bandwidth"] = df["bandwidth"].rolling(7).mean()
 
-# Keep only the middle 10%
-keep = 0.1
-start = int(len(df) * (1 - keep) / 2)
-end = int(len(df) * (1 + keep) / 2)
-df = df[start:end]
+# Window the data to a specific range
+df = df.iloc[int(0.4 * len(df)) : int(0.7 * len(df))]
 
 # Iterpolate the data to regular intervals
 df = df.resample("100ms").mean().interpolate()
@@ -40,49 +49,77 @@ normalized_bandwidth = raw_bandwidth - np.mean(raw_bandwidth)
 
 # Take the derivative
 derived_bandwidth = np.diff(normalized_bandwidth)
+stddev_derived_bandwidth = np.std(derived_bandwidth)
 
-# Detect edges
-edges = np.where(np.diff(np.sign(derived_bandwidth)))[0]
+# Detect relative extrema
+extrema = np.where(np.diff(np.sign(derived_bandwidth)))[0]
+
+# Manually add the first and last sample as extrema if not already present
+if extrema[0] != 0:
+    extrema = np.insert(extrema, 0, 0)
+
+if extrema[-1] != len(df) - 1:
+    extrema = np.append(extrema, len(df) - 1)
+
+extrema = (extrema + 1).clip(0, len(df) - 1)
 
 # Prepare the data for plotting
-x_values = (df.index - df.index[0]).total_seconds()
-y_values = df["bandwidth"].values
+bandwidth_x = (df.index - df.index[0]).total_seconds()
+bandwidth_y = df["bandwidth"].values
+extrema_x = bandwidth_x[extrema]
+extrema_y = bandwidth_y[extrema]
 
 # Set up the plot
 plt.tight_layout()
 fig, ax1 = plt.subplots(figsize=(10, 6))
 
-# Plot the bandwidth
-ax1.plot(x_values, y_values, label="Received Bandwidth", color="tab:blue")
+# Plot the bandwidth and extrema
+ax1.plot(
+    bandwidth_x, bandwidth_y, label="Received Bandwidth", color="tab:blue", marker="o"
+)
+ax1.plot(
+    extrema_x, extrema_y, label="Extrema", color="tab:red", marker="o", linestyle="None"
+)
 ax1.set_xlabel("Elapsed Time (s)")
 ax1.set_ylabel("Bandwidth (GB/s)")
 
-# Plot the edges
-ax2 = ax1.twinx()
-ax2.plot(x_values[edges], y_values[edges], label="Edges", color="tab:red", marker="o", linestyle="None")
-ax2.set_ylabel("Edges")
-
 # Plot the derivative
-ax3 = ax1.twinx()
-ax3.spines["right"].set_position(("axes", 1.2))
-ax3.plot(x_values[1:], np.diff(np.sign(derived_bandwidth)), label="Derivative", color="tab:green")
-ax3.set_ylabel("Derivative")
+ax2 = ax1.twinx()
+ax2.plot(
+    bandwidth_x[1:], derived_bandwidth, label="Derivative", color="tab:green", marker="o"
+)
+ax2.set_ylabel("Derivative of Bandwidth (GB/s)")
 
 # Legend
 ax1.legend(loc="upper left")
 ax2.legend(loc="upper right")
-ax3.legend(loc="lower right")
 
 # Save the plot as a PNG file
 plt.savefig(join(__dir__, "graph.png"), dpi=300)
 
-# Align and sample the signal, producing a binary stream (Differential Manchester encoding)
+# Decode the data using differential manchester encoding (0 is transition, 1 is no transition)
 binary = ""
-for i in range(0, len(edges), 2):
-    if derived_bandwidth[edges[i]] > 0:
-        binary += "01"
+i = 0
+while i < len(extrema) - 1:
+    # Compute the number of samples between extrema
+    samples = extrema[i + 1] - extrema[i]
+
+    # Check if the number of samples is within the tolerance for a 0
+    if abs(samples - samples_per_bit / 2) <= samples_per_bit_tolerance / 2:
+        # Transition
+        binary += "0"
+        i += 2
+
+    # Check if the number of samples is within the tolerance for a 1
+    elif abs(samples - samples_per_bit) <= samples_per_bit_tolerance:
+        # No transition
+        binary += "1"
+        i += 1
+
+    # Otherwise, the number of samples is invalid (noise
     else:
-        binary += "10"
+        # Skip the current sample
+        i += 1
 
 # Print the binary stream
 print(f"Binary: {binary}")
@@ -90,7 +127,7 @@ print(f"Binary: {binary}")
 # Convert the bit stream to its ASCII representation
 ascii = ""
 for i in range(0, len(binary), 8):
-    ascii += chr(int(binary[i:i+8], 2))
+    ascii += chr(int(binary[i : i + 8], 2))
 
 # Print the ASCII representation
 print(f"ASCII: {ascii}")
