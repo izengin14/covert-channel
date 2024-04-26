@@ -14,7 +14,7 @@
 
 ```bash
 # U's will result in an alternating bit pattern
-./build/transmitter copy 0 4 1073741824 "UUUUUUUUUUUUUUUUUUUU"
+./build/transmitter copy 0 0 1073741824 "UUUUUUUUUUUUUUUUUUUU"
 ```
 
 3. Analyze the results:

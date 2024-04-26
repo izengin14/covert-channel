@@ -1,16 +1,21 @@
 #!/usr/bin/env python
 
 """
-The number of samples per bit after resampling
+Window size for the data to be analyzed (seconds)
 """
-samples_per_bit = 9
+# window_size = 80
+window_size = 15
 
 """
-The number of samples per bit tolerance (on either side of the expected value)
-
-This should be less than half of the number of samples per bit
+Window offset for the data to be analyzed (seconds)
 """
-samples_per_bit_tolerance = 3
+# window_offset = 0
+window_offset = 14
+
+"""
+Tolerance for an edge to be considered a transition (relative to the mode edge frequency)
+"""
+edge_threshold = 0.5
 
 from os.path import dirname, join, realpath
 import matplotlib.pyplot as plt
@@ -32,102 +37,152 @@ df.dropna(inplace=True)
 df = df[df["type"] != "warmup"]
 df.drop(columns=["type"], inplace=True)
 
-# Compute a rolling average over 7 samples
-df["bandwidth"] = df["bandwidth"].rolling(7).mean()
+# # Compute a rolling average over 7 samples
+# df["bandwidth"] = df["bandwidth"].rolling(7).mean()
 
-# Window the data to a specific range
-df = df.iloc[int(0.4 * len(df)) : int(0.7 * len(df))]
-
-# Iterpolate the data to regular intervals
-df = df.resample("100ms").mean().interpolate()
+# # Iterpolate the data to regular intervals
+df = df.resample("25ms").mean().interpolate()
 
 # Convert to numpy array
 raw_bandwidth = df["bandwidth"].values
+raw_bandwidth_x = (df.index - df.index[0]).total_seconds()
 
 # Normalize the signal
-normalized_bandwidth = raw_bandwidth - np.mean(raw_bandwidth)
+normalized_bandwidth = (raw_bandwidth - np.mean(raw_bandwidth)) / np.max(
+    np.abs(raw_bandwidth)
+)
+
+# Threshold the signal
+thresholded_bandwidth = np.sign(normalized_bandwidth)
 
 # Take the derivative
-derived_bandwidth = np.diff(normalized_bandwidth)
-stddev_derived_bandwidth = np.std(derived_bandwidth)
+derived_bandwidth = np.diff(thresholded_bandwidth)
 
-# Detect relative extrema
-extrema = np.where(np.diff(np.sign(derived_bandwidth)))[0]
+# Find the edges that are above the thresholds
+edges = np.where(np.abs(derived_bandwidth))[0]
 
-# Manually add the first and last sample as extrema if not already present
-if extrema[0] != 0:
-    extrema = np.insert(extrema, 0, 0)
+# Extract the single most common edge frequency
+edge_sample_frequencies = np.diff(edges)
+mode_edge_sample_frequency = np.bincount(edge_sample_frequencies).argmax()
 
-if extrema[-1] != len(df) - 1:
-    extrema = np.append(extrema, len(df) - 1)
+# Decode the data using differential manchester encoding (0 is transition, 1 is no transition)
+bitstream = ""
+bits = []
+i = 0
+while i < len(edges) - 1:
+    # Compute the number of samples between edges
+    samples_between_edges = edges[i + 1] - edges[i]
 
-extrema = (extrema + 1).clip(0, len(df) - 1)
+    # Check if the number of samples is correct for a 0 (within 1 * tolerance of the mode edge sample frequency)
+    if abs(samples_between_edges - mode_edge_sample_frequency) <= (
+        mode_edge_sample_frequency * edge_threshold
+    ):
+        # Update the bit stream
+        bitstream += "0"
+
+        # Update the bits
+        bits.append({
+            "x": raw_bandwidth_x[edges[i]],
+            "bit": 0
+        })
+
+        # Skip the next edge
+        i += 2
+
+    # Check if the number of samples is correct for a 1 (within 2 * tolerance of the mode edge sample frequency)
+    elif abs(samples_between_edges - mode_edge_sample_frequency * 2) <= (
+        mode_edge_sample_frequency * edge_threshold
+    ):
+        # Update the bit stream
+        bitstream += "1"
+
+        # Update the bits
+        bits.append({
+            "x": raw_bandwidth_x[edges[i]],
+            "bit": 1
+        })
+
+        # Advance to the next edge
+        i += 1
+
+    # Otherwise, the data is corrupted
+    else:
+        # Advance to the next edge
+        i += 1
 
 # Prepare the data for plotting
-bandwidth_x = (df.index - df.index[0]).total_seconds()
-bandwidth_y = df["bandwidth"].values
-extrema_x = bandwidth_x[extrema]
-extrema_y = bandwidth_y[extrema]
+normalized_bandwidth_x = raw_bandwidth_x
+normalized_bandwidth_y = normalized_bandwidth
 
-# Set up the plot
+thresholded_bandwidth_x = raw_bandwidth_x
+thresholded_bandwidth_y = thresholded_bandwidth
+
+derived_bandwidth_x = raw_bandwidth_x[1:]
+derived_bandwidth_y = derived_bandwidth
+
+edges_x = raw_bandwidth_x[edges]
+edges_y = normalized_bandwidth_y[edges]
+
+# Plot the data
 plt.tight_layout()
 fig, ax1 = plt.subplots(figsize=(10, 6))
 
-# Plot the bandwidth and extrema
 ax1.plot(
-    bandwidth_x, bandwidth_y, label="Received Bandwidth", color="tab:blue", marker="o"
+    normalized_bandwidth_x,
+    normalized_bandwidth_y,
+    label="Normalized Bandwidth",
+    color="tab:red",
 )
 ax1.plot(
-    extrema_x, extrema_y, label="Extrema", color="tab:red", marker="o", linestyle="None"
+    thresholded_bandwidth_x,
+    thresholded_bandwidth_y,
+    label="Thresholded Bandwidth",
+    color="tab:green",
 )
-ax1.set_xlabel("Elapsed Time (s)")
-ax1.set_ylabel("Bandwidth (GB/s)")
+# ax1.plot(
+#     derived_bandwidth_x,
+#     derived_bandwidth_y,
+#     label="Derived Bandwidth",
+#     color="tab:blue",
+# )
 
-# Plot the derivative
-ax2 = ax1.twinx()
-ax2.plot(
-    bandwidth_x[1:], derived_bandwidth, label="Derivative", color="tab:green", marker="o"
-)
-ax2.set_ylabel("Derivative of Bandwidth (GB/s)")
+# Add the bit labels
+for bit in bits:
+    # Skip if the bit is not in the window
+    if bit["x"] < window_offset or bit["x"] > window_offset + window_size:
+        continue
 
-# Legend
+    # Add the bit label
+    ax1.text(
+        bit["x"],
+        0,
+        str(bit["bit"]),
+        horizontalalignment="center",
+        verticalalignment="center",
+        color="black",
+        fontsize=12,
+    )
+
+# Set the graph limits
+ax1.set_xlim(window_offset, window_offset + window_size)
+
+# Set the graph labels
+ax1.set_xlabel("Time (s)")
+ax1.set_ylabel("Normalized Bandwidth")
+
+# Set the graph legend
 ax1.legend(loc="upper left")
-ax2.legend(loc="upper right")
 
 # Save the plot as a PNG file
 plt.savefig(join(__dir__, "graph.png"), dpi=300)
 
-# Decode the data using differential manchester encoding (0 is transition, 1 is no transition)
-binary = ""
-i = 0
-while i < len(extrema) - 1:
-    # Compute the number of samples between extrema
-    samples = extrema[i + 1] - extrema[i]
-
-    # Check if the number of samples is within the tolerance for a 0
-    if abs(samples - samples_per_bit / 2) <= samples_per_bit_tolerance / 2:
-        # Transition
-        binary += "0"
-        i += 2
-
-    # Check if the number of samples is within the tolerance for a 1
-    elif abs(samples - samples_per_bit) <= samples_per_bit_tolerance:
-        # No transition
-        binary += "1"
-        i += 1
-
-    # Otherwise, the number of samples is invalid (noise
-    else:
-        # Skip the current sample
-        i += 1
-
-# Print the binary stream
-print(f"Binary: {binary}")
+# Print the bit stream
+print(f"Bits: {bitstream}")
 
 # Convert the bit stream to its ASCII representation
 ascii = ""
-for i in range(0, len(binary), 8):
-    ascii += chr(int(binary[i : i + 8], 2))
+for i in range(0, len(bitstream), 8):
+    ascii += chr(int(bitstream[i : i + 8], 2))
 
 # Print the ASCII representation
 print(f"ASCII: {ascii}")
