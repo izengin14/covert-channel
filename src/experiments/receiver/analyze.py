@@ -6,6 +6,11 @@ import numpy as np
 import pandas as pd
 
 """
+Normalized thresholding hysterisis threshold
+"""
+hysteresis_threshold = 0.1
+
+"""
 Rolling average window size or 0 to only use a global average
 """
 rolling_average_window_size = 0
@@ -21,14 +26,14 @@ Tolerance for an edge to be considered a transition (relative to the extracted c
 edge_transition_threshold = 0.5
 
 """
-Graph view size (seconds)
+Graph view size (seconds) or 0 to show the entire graph
 """
-graph_view_size = 3
+graph_view_size = 0
 
 """
 Graph view offset (seconds)
 """
-graph_view_offset = 27
+graph_view_offset = 0
 
 # Get the directory of the script
 __dir__ = dirname(realpath(__file__))
@@ -67,8 +72,18 @@ normalized_bandwidth = (
     / np.max(np.abs(raw_bandwidth))
 )
 
-# Threshold the signal
-thresholded_bandwidth = np.sign(normalized_bandwidth)
+# Threshold the signal with hysteresis
+thresholded_bandwidth = np.zeros(len(normalized_bandwidth))
+last = False
+for index, value in enumerate(normalized_bandwidth):
+    if value > hysteresis_threshold:
+        thresholded_bandwidth[index] = 1
+        last = True
+    elif value < -hysteresis_threshold:
+        thresholded_bandwidth[index] = -1
+        last = False
+    else:
+        thresholded_bandwidth[index] = 1 if last else -1
 
 # Take the derivative
 derived_bandwidth = np.diff(thresholded_bandwidth)
@@ -112,66 +127,6 @@ for edge_frequency_index in range(0, len(edge_frequencies) // 2):
     if current_clock_frequency_harmonics_sum > clock_frequency_harmonics_sum:
         clock_frequency = edge_frequency_index
         clock_frequency_harmonics_sum = current_clock_frequency_harmonics_sum
-
-# # Combine the edges that are too close together (replace odd numbers of edges with just the first edge and completely remove even numbers of edges)
-# edge_index = 0
-# while edge_index < len(edges) - 1:
-#     # Compute the relative frequency mismatch of the number samples between the edges
-#     relative_frequency_mismatch = (
-#         abs(edges[edge_index + 1] - edges[edge_index] - clock_frequency)
-#         / clock_frequency
-#     )
-
-#     # Detect the start of a new edge group
-#     if relative_frequency_mismatch > 0.01:
-#         # Detect subsequent edges in the group
-#         group_start_index = edge_index
-#         group_end_index = edge_index + 1
-
-#         while group_end_index < len(edges) - 1:
-#             # Compute the relative frequency mismatch of the number samples between the edges
-#             relative_frequency_mismatch = (
-#                 abs(edges[group_end_index + 1] - edges[group_end_index] - clock_frequency)
-#                 / clock_frequency
-#             )
-
-#             # Check if the relative frequency mismatch indicates that the group continues
-#             if relative_frequency_mismatch <= 0.01:
-#                 # Advance to the next edge
-#                 group_end_index += 1
-#             else:
-#                 # Break the loop
-#                 break
-
-#         # If the group has an even number of edges, remove all of them
-#         if (group_end_index - group_start_index) % 2 == 0:
-#             edges = np.delete(edges, np.arange(group_start_index, group_end_index + 1))
-#         # Otherwise the group has an odd number of edges, so keep only the first one
-#         else:
-#             edges = np.delete(edges, np.arange(group_start_index + 1, group_end_index + 1))
-
-#     # Advance to the next edge
-#     edge_index += 1
-
-# # Filter out edges that aren't close to either the first or second harmonic of the clock frequency
-# edge_index = 0
-# while edge_index < len(edges) - 1:
-#     # Compute the relative frequency mismatch of the number samples between the edges
-#     relative_frequency_mismatch = (
-#         abs(edges[edge_index + 1] - edges[edge_index] - clock_frequency)
-#         / clock_frequency
-#     )
-
-#     # Check if the relative frequency mismatch is not acceptable (between edge_threshold and 1 - edge_threshold or above 1 + edge_threshold)
-#     if edge_transition_threshold < relative_frequency_mismatch < 1 - edge_transition_threshold or 1 + edge_transition_threshold < relative_frequency_mismatch:
-#         # Delete the edge
-#         edges = np.delete(edges, edge_index)
-
-#         # Advance to the next edge
-#         edge_index += 1
-#     else:
-#         # Advance to the next edge
-#         edge_index += 1
 
 # Decode the data using differential manchester encoding (0 is transition, 1 is no transition)
 bitstream = ""
@@ -299,7 +254,7 @@ ax1.scatter(
 # Add the bit labels
 for bit in bits:
     # Skip if the bit is not in the view
-    if bit["x"] < graph_view_offset or bit["x"] > graph_view_offset + graph_view_size:
+    if bit["x"] < graph_view_offset or (graph_view_size != 0 and bit["x"] > graph_view_offset + graph_view_size):
         continue
 
     # Add the bit label
@@ -314,7 +269,8 @@ for bit in bits:
     )
 
 # Set the graph limits
-ax1.set_xlim(graph_view_offset, graph_view_offset + graph_view_size)
+if graph_view_size != 0:
+  ax1.set_xlim(graph_view_offset, graph_view_offset + graph_view_size)
 
 # Set the graph labels
 ax1.set_xlabel("Time (s)")
