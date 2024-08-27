@@ -43,6 +43,34 @@
       "preLaunchTask": "Build (Debug)"
     },
     {
+      "name": "Run sleep",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/sleep",
+      "args": [
+        "32",
+        "1000000000"
+      ],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Set Disassembly Flavor to Intel",
+          "text": "-gdb-set disassembly-flavor intel",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build (Debug)"
+    },
+    {
       "name": "Run transmitter",
       "type": "cppdbg",
       "request": "launch",

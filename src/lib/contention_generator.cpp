@@ -1,5 +1,5 @@
 /**
- * @file Contention generator definition
+ * @file Contention generator implementation
  */
 
 #include <chrono>

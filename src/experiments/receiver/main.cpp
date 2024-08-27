@@ -1,6 +1,6 @@
 /**
  * @file Standalone receiver
- * @details Build by running `make` and run by running `./build/receiver <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, all cores, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/receiver copy 0 32 64 1073741824`)
+ * @details Run with `./build/receiver <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, all cores, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/receiver copy 0 32 64 1073741824`)
  */
 
 #include <chrono>
@@ -22,10 +22,10 @@ int main(int argc, char **argv)
 
   // Parse arguments
   covert_channel::contention_mode mode = covert_channel::contention_mode(argv[1]);
-  std::size_t parallelism = strtoul(argv[2], NULL, 0);
-  std::size_t warmupIterations = strtoul(argv[3], NULL, 0);
-  std::size_t runIterations = strtoul(argv[4], NULL, 0);
-  std::size_t bufferSize = strtoul(argv[5], NULL, 0);
+  std::size_t parallelism = strtoul(argv[2], nullptr, 0);
+  std::size_t warmupIterations = strtoul(argv[3], nullptr, 0);
+  std::size_t runIterations = strtoul(argv[4], nullptr, 0);
+  std::size_t bufferSize = strtoul(argv[5], nullptr, 0);
 
   // Validate arguments
   if (runIterations == 0 || bufferSize == 0)
@@ -61,6 +61,7 @@ int main(int argc, char **argv)
 
   // Run
   double *bandwidths = new double[runIterations];
+
   for (std::size_t iteration = 0; iteration < runIterations; iteration++)
   {
     // Get the time

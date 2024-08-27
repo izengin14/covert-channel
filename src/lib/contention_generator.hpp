@@ -13,17 +13,17 @@
 /**
  * @brief Vector lane size
  */
-#define LANE_SIZE 32
+#define CONTENTION_GENERATOR_LANE_SIZE 32
 #elif __ARM_NEON
 /**
  * @brief Vector lane size
  */
-#define LANE_SIZE 16
+#define CONTENTION_GENERATOR_LANE_SIZE 16
 #else
 /**
  * @brief Vector lane size
  */
-#define LANE_SIZE 16
+#define CONTENTION_GENERATOR_LANE_SIZE 16
 #endif
 
 /**
@@ -104,7 +104,7 @@ namespace covert_channel
     /**
      * @brief Buffer alignment (bytes)
      */
-    static const std::size_t alignment = 16 * LANE_SIZE;
+    static const std::size_t alignment = 16 * CONTENTION_GENERATOR_LANE_SIZE;
 
     /**
      * @brief Buffer count

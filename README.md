@@ -9,11 +9,17 @@
   - `Simple-Notes`: modified [Simple-Notes](https://github.com/SimpleMobileTools/Simple-Notes) application
 - `src/`: source code (Uses the top-level CMake build system)
   - `experiments/`: standalone experiments
-    - `receiver.cpp`: receiver application
-    - `transmitter.cpp`: transmitter application
+    - `receiver`: receiver application
+      - `main.cpp` receiver application entry point
+    - `sleep`: slepe benchmark
+      - `main.cpp` sleep benchmark entry point
+    - `transmitter/`: transmitter application
+      - `main.cpp` transmitter application entry point
   - `lib/`: library source code
-    - `contention_generator.cpp`: contention generator definition
+    - `contention_generator.cpp`: contention generator implementation
     - `contention_generator.hpp`: contention generator header
+    - `precise_sleep.cpp`: precise sleep implementation
+    - `precise_sleep.hpp`: precise sleep header
 
 ### Setup
 

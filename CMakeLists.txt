@@ -31,11 +31,13 @@ include_directories(src/lib)
 
 # Entrypoints
 add_executable(receiver src/experiments/receiver/main.cpp)
+add_executable(sleep src/experiments/sleep/main.cpp)
 add_executable(transmitter src/experiments/transmitter/main.cpp)
 
 # Libraries
 add_library(covert-channel ${LIBRARY_SOURCES})
 target_link_libraries(receiver covert-channel)
+target_link_libraries(sleep covert-channel)
 target_link_libraries(transmitter covert-channel)
 
 find_package(OpenMP REQUIRED)

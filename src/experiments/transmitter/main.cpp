@@ -1,6 +1,6 @@
 /**
  * @file Standalone transmitter
- * @details Build by running `make` and run by running `./build/transmitter <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <buffer size in bytes> <message>` (e.g.: copy mode, all cores, 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./build/transmitter copy 0 32 1073741824 "Hello, world"`)
+ * @details Run with `./build/transmitter <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <buffer size in bytes> <message>` (e.g.: copy mode, all cores, 32 warmup iterations, 1 GiB buffer, and "Hello, world": `./build/transmitter copy 0 32 1073741824 "Hello, world"`)
  */
 
 #include <chrono>
@@ -24,9 +24,9 @@ int main(int argc, char **argv)
 
   // Parse arguments
   covert_channel::contention_mode mode = covert_channel::contention_mode(argv[1]);
-  std::size_t parallelism = strtoul(argv[2], NULL, 0);
-  std::size_t warmupIterations = strtoul(argv[3], NULL, 0);
-  std::size_t bufferSize = strtoul(argv[4], NULL, 0);
+  std::size_t parallelism = strtoul(argv[2], nullptr, 0);
+  std::size_t warmupIterations = strtoul(argv[3], nullptr, 0);
+  std::size_t bufferSize = strtoul(argv[4], nullptr, 0);
   std::string message = argv[5];
 
   // Validate arguments
@@ -47,6 +47,7 @@ int main(int argc, char **argv)
   encoded.reserve(message.size() * 8 * 2);
 
   bool last = false;
+
   for (char c : message)
   {
     for (int i = 7; i >= 0; i--)
@@ -79,6 +80,7 @@ int main(int argc, char **argv)
 
   // Warm up
   double averageBandwidth = 0.0;
+
   for (std::size_t iteration = 0; iteration < warmupIterations; iteration++)
   {
     // Run
