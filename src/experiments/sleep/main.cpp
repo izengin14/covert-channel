@@ -1,7 +1,10 @@
 /**
  * @file Sleep benchmark
- * @details Run with `./build/sleep <iterations> <duration in nanoseconds>` (e.g.: 32 iterations and 1 second each: `./build/sleep 32 1000000000`)
+ * @details Run with `./build/sleep <mode (one of for or until)> <iterations> <duration in nanoseconds>` (e.g.: for mode, 32 iterations, and 1 second each: `./build/sleep for 32 1000000000`)
  */
+
+#define FOR_MODE "for"
+#define UNTIL_MODE "until"
 
 #include <cmath>
 #include <cstddef>
@@ -12,18 +15,19 @@
 int main(int argc, char **argv)
 {
   // Print usage
-  if (argc != 3)
+  if (argc != 4)
   {
-    std::cerr << "Usage: " << argv[0] << " <iterations> <duration in nanoseconds>" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <mode (one of for or until)> <iterations> <duration in nanoseconds>" << std::endl;
     return 1;
   }
 
   // Parse arguments
-  std::size_t iterations = strtoul(argv[1], nullptr, 0);
-  std::size_t rawDuration = strtoul(argv[2], nullptr, 0);
+  std::string mode = argv[1];
+  std::size_t iterations = strtoul(argv[2], nullptr, 0);
+  std::size_t rawDuration = strtoul(argv[3], nullptr, 0);
 
   // Validate arguments
-  if (iterations == 0 || rawDuration == 0)
+  if ((mode != FOR_MODE && mode != UNTIL_MODE) || iterations == 0 || rawDuration == 0)
   {
     std::cerr << "Invalid arguments" << std::endl;
     return 1;
@@ -40,7 +44,8 @@ int main(int argc, char **argv)
   for (std::size_t iteration = 0; iteration < iterations; iteration++)
   {
     // Sleep
-    std::size_t error = std::abs(std::chrono::duration_cast<std::chrono::nanoseconds>(precise_sleep::sleep_for(desiredDuration)).count());
+    auto errorDuration = mode == FOR_MODE ? precise_sleep::sleep_for(desiredDuration) : precise_sleep::sleep_until(std::chrono::steady_clock::now() + desiredDuration);
+    std::size_t error = std::abs(std::chrono::duration_cast<std::chrono::nanoseconds>(errorDuration).count());
 
     // Print the error
     std::cout << iteration << "," << error << std::endl;

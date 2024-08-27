@@ -48,6 +48,7 @@
       "request": "launch",
       "program": "${workspaceFolder}/build/sleep",
       "args": [
+        "for",
         "32",
         "1000000000"
       ],

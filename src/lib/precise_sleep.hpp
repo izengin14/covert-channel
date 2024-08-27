@@ -27,4 +27,11 @@ namespace precise_sleep
    * @return Error
    */
   std::chrono::nanoseconds sleep_for(std::chrono::nanoseconds duration);
+
+  /**
+   * @brief Sleep until a precise time
+   * @param time Time to sleep until
+   * @return Error
+   */
+  std::chrono::nanoseconds sleep_until(std::chrono::time_point<std::chrono::steady_clock> time);
 } // namespace precise_sleep
