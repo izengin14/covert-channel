@@ -10,18 +10,11 @@
 #include <cstddef>
 
 /**
- * @brief Scheduler maximum period (in nanoseconds)
+ * @brief Course sleep period (in nanoseconds)
  *
  * This should be equal to the `sysctl_sched_latency` value in the kernel
  */
-#define PRECISE_SLEEP_SCHEDULER_MAX_PERIOD 6 * 1000 * 1000
-
-/**
- * @brief Tolerance for precise sleep (in nanoseconds)
- *
- * This should be orders of magnitude smaller than the scheduler maximum period
- */
-#define PRECISE_SLEEP_TOLERANCE 2 * 1000
+#define PRECISE_SLEEP_COURSE_SLEEP_PERIOD 6 * 1000 * 1000
 
 /**
  * @brief Precise sleep namespace
@@ -31,7 +24,7 @@ namespace precise_sleep
   /**
    * @brief Sleep for a precise duration
    * @param duration Duration to sleep for
-   * @return Actual time slept
+   * @return Error
    */
-  std::chrono::nanoseconds precise_sleep(std::chrono::nanoseconds duration);
+  std::chrono::nanoseconds sleep_for(std::chrono::nanoseconds duration);
 } // namespace precise_sleep

@@ -3,6 +3,7 @@
  * @details Run with `./build/sleep <iterations> <duration in nanoseconds>` (e.g.: 32 iterations and 1 second each: `./build/sleep 32 1000000000`)
  */
 
+#include <cmath>
 #include <cstddef>
 #include <iostream>
 
@@ -30,19 +31,19 @@ int main(int argc, char **argv)
 
   auto desiredDuration = std::chrono::nanoseconds(rawDuration);
 
+  // Print the header
+  std::cout << "iteration,error" << std::endl;
+
   // Run
   double *errors = new double[iterations];
 
   for (std::size_t iteration = 0; iteration < iterations; iteration++)
   {
     // Sleep
-    auto actualDuration = precise_sleep::precise_sleep(desiredDuration);
-
-    // Calculate the error
-    std::size_t error = std::chrono::duration_cast<std::chrono::nanoseconds>(actualDuration - desiredDuration).count();
+    std::size_t error = std::abs(std::chrono::duration_cast<std::chrono::nanoseconds>(precise_sleep::sleep_for(desiredDuration)).count());
 
     // Print the error
-    std::cerr << "Iteration " << iteration << ": " << error << " ns" << std::endl;
+    std::cout << iteration << "," << error << std::endl;
 
     // Save the error
     errors[iteration] = static_cast<double>(error);
@@ -87,10 +88,10 @@ int main(int argc, char **argv)
   stddev = std::sqrt(stddev);
 
   // Print statistics
-  std::cerr << "Mean: " << mean << " ns" << std::endl;
-  std::cerr << "Min: " << min << " ns" << std::endl;
-  std::cerr << "Max: " << max << " ns" << std::endl;
-  std::cerr << "Stddev: " << stddev << " ns" << std::endl;
+  std::cerr << "Mean error: " << mean << " ns" << std::endl;
+  std::cerr << "Min error: " << min << " ns" << std::endl;
+  std::cerr << "Max error: " << max << " ns" << std::endl;
+  std::cerr << "Stddev error: " << stddev << " ns" << std::endl;
 
   // Cleanup
   delete[] errors;

@@ -7,18 +7,27 @@
 
 #include "precise_sleep.hpp"
 
-std::chrono::nanoseconds precise_sleep::precise_sleep(std::chrono::nanoseconds duration)
+std::chrono::nanoseconds precise_sleep::sleep_for(std::chrono::nanoseconds duration)
 {
-  // Calculate the start and end times
-  auto beginTime = std::chrono::steady_clock::now();
-  auto desiredEndTime = beginTime + duration;
+  // Get the current time
+  auto t0 = std::chrono::steady_clock::now();
 
   // Calculate the course sleep duration
-  std::size_t rawCourseSleepDuration = static_cast<std::size_t>(floor(static_cast<double>(duration.count()) / static_cast<double>(PRECISE_SLEEP_SCHEDULER_MAX_PERIOD)) * PRECISE_SLEEP_SCHEDULER_MAX_PERIOD);
+  std::size_t rawCourseSleepDuration = static_cast<std::size_t>(
+      (floor(static_cast<double>(duration.count()) / static_cast<double>(PRECISE_SLEEP_COURSE_SLEEP_PERIOD)) - 1) *
+      PRECISE_SLEEP_COURSE_SLEEP_PERIOD);
   auto courseSleepDuration = std::chrono::nanoseconds(rawCourseSleepDuration);
 
   // Sleep for the course duration
   std::this_thread::sleep_for(courseSleepDuration);
+
+  // Get the epsilon (time to get the current time)
+  auto t1 = std::chrono::steady_clock::now();
+  auto t2 = std::chrono::steady_clock::now();
+  auto epsilon = t2 - t1;
+
+  // Calculate the precise desired end time
+  auto desiredEndTime = t0 + duration - epsilon;
 
   // Spin wait until the precise time is reached
   while (std::chrono::steady_clock::now() < desiredEndTime)
@@ -26,9 +35,11 @@ std::chrono::nanoseconds precise_sleep::precise_sleep(std::chrono::nanoseconds d
     // Do nothing
   }
 
-  // Calculate the actual time slept
-  auto actualEndTime = std::chrono::steady_clock::now();
-  auto error = actualEndTime - beginTime;
+  // Get the current time
+  auto t3 = std::chrono::steady_clock::now();
+
+  // Calculate the error
+  auto error = duration - (t3 - t0);
 
   return error;
 }
