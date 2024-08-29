@@ -144,7 +144,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
     }
 #elif __ARM_NEON
 #pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to x8
@@ -248,7 +248,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
     }
 #elif __ARM_NEON
 #pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to x8
@@ -378,7 +378,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
     }
 #elif __ARM_NEON
 #pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to x8
