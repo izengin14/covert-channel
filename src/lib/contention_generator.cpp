@@ -2,7 +2,7 @@
  * @file Contention generator implementation
  */
 
-#include <chrono>
+#include <cmath>
 #include <iostream>
 #include <locale>
 #include <new>
@@ -11,6 +11,7 @@
 #include <unordered_map>
 
 #include "contention_generator.hpp"
+#include "precise_sleep.hpp"
 
 covert_channel::contention_mode::contention_mode(std::string mode)
 {
@@ -46,22 +47,23 @@ const std::string covert_channel::contention_mode::to_string()
   return contention_mode_to_string.at(this->value);
 }
 
-covert_channel::contention_generator::contention_generator(std::size_t _bufferCount, std::size_t _bufferSize)
+covert_channel::contention_generator::contention_generator(std::size_t _concurrency, std::size_t _bufferSize)
 {
   // Validate parameters
-  if (_bufferCount == 0 || _bufferSize < alignment || _bufferSize % alignment != 0)
+  if (_concurrency == 0 || _bufferSize < alignment || _bufferSize % alignment != 0)
   {
     throw std::invalid_argument("Buffer size must be a positive integer multiple of the alignment");
   }
 
   // Update state
-  this->bufferCount = _bufferCount;
+  this->concurrency = _concurrency;
   this->bufferSize = _bufferSize;
 
   // Allocate the buffers
-  this->readBuffers.reserve(this->bufferCount);
-  this->writeBuffers.reserve(this->bufferCount);
-  for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+  this->readBuffers.reserve(this->concurrency);
+  this->writeBuffers.reserve(this->concurrency);
+
+  for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
   {
     this->readBuffers.push_back(std::aligned_alloc(alignment, _bufferSize));
     if (this->readBuffers.back() == nullptr)
@@ -77,9 +79,16 @@ covert_channel::contention_generator::contention_generator(std::size_t _bufferCo
   }
 }
 
-double covert_channel::contention_generator::run(covert_channel::contention_mode mode)
+double covert_channel::contention_generator::run(covert_channel::contention_mode mode, std::size_t length)
 {
-  auto start = std::chrono::steady_clock::now();
+  // Validate parameters
+  if (length > this->bufferSize)
+  {
+    throw std::invalid_argument("Length must be less than or equal to the buffer size");
+  }
+
+  // Get the current time
+  auto t0 = std::chrono::steady_clock::now();
 
   // Generate contention
   switch (mode)
@@ -88,11 +97,11 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   {
 #ifdef __AVX2__
 #pragma omp parallel for
-    for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to rcx
-          "lea (%[bufferSize]), %%rcx\n"
+          "lea (%[length]), %%rcx\n"
           // Load the address of the read buffer to source index (rsi)
           "lea (%[readBuffer]), %%rsi\n"
 
@@ -130,16 +139,16 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
           // Fence
           "sfence\n"
-          : : [bufferSize] "r"(this->bufferSize), [readBuffer] "r"(this->readBuffers[bufferIndex])
+          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex])
           : "rcx", "rsi", "cc", "ymm0");
     }
 #elif __ARM_NEON
 #pragma omp parallel for
-    for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to x8
-          "mov x8, %[bufferSize]\n"
+          "mov x8, %[length]\n"
           // Load the address of the read buffer to x9
           "mov x9, %[readBuffer]\n"
 
@@ -175,7 +184,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
           // Fence
           "dsb sy\n"
-          : : [bufferSize] "r"(this->bufferSize), [readBuffer] "r"(this->readBuffers[bufferIndex])
+          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex])
           : "cc", "x0", "x1", "x8", "x9");
     }
 #else
@@ -188,11 +197,11 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   {
 #ifdef __AVX2__
 #pragma omp parallel for
-    for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to rcx
-          "lea (%[bufferSize]), %%rcx\n"
+          "lea (%[length]), %%rcx\n"
           // Load the address of the write buffer to destination index (rdi)
           "lea (%[writeBuffer]), %%rdi\n"
 
@@ -233,17 +242,17 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
           // Fence
           "sfence\n"
-          : : [bufferSize] "r"(this->bufferSize), [writeBuffer] "r"(this->writeBuffers[bufferIndex])
+          : : [length] "r"(length), [writeBuffer] "r"(this->writeBuffers[threadIndex])
           : "rcx", "rdi", "memory", "cc",
             "ymm0");
     }
 #elif __ARM_NEON
 #pragma omp parallel for
-    for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to x8
-          "mov x8, %[bufferSize]\n"
+          "mov x8, %[length]\n"
           // Load the address of the write buffer to x10
           "mov x10, %[writeBuffer]\n"
 
@@ -279,7 +288,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
           // Fence
           "dsb sy\n"
-          : : [bufferSize] "r"(this->bufferSize), [writeBuffer] "r"(this->writeBuffers[bufferIndex])
+          : : [length] "r"(length), [writeBuffer] "r"(this->writeBuffers[threadIndex])
           : "memory", "cc", "x0", "x1", "x8", "x10");
     }
 #else
@@ -291,21 +300,21 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   case covert_channel::contention_mode::Value::COPY:
   {
     // // Used to verify the inline assembly works as expected
-    // for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    // for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
     // {
-    //   for (std::size_t item = 0; item < this->bufferSize / sizeof(int64_t); item++)
+    //   for (std::size_t item = 0; item < length / sizeof(int64_t); item++)
     //   {
-    //     static_cast<int64_t *>(this->readBuffers[bufferIndex])[item] = static_cast<int64_t>(item);
+    //     static_cast<int64_t *>(this->readBuffers[threadIndex])[item] = static_cast<int64_t>(item);
     //   }
     // }
 
 #ifdef __AVX2__
 #pragma omp parallel for
-    for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to rcx
-          "lea (%[bufferSize]), %%rcx\n"
+          "lea (%[length]), %%rcx\n"
           // Load the address of the read buffer to source index (rsi)
           "lea (%[readBuffer]), %%rsi\n"
           // Load the address of the write buffer to destination index (rdi)
@@ -362,18 +371,18 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
           // Fence
           "sfence\n"
-          : : [bufferSize] "r"(this->bufferSize), [readBuffer] "r"(this->readBuffers[bufferIndex]), [writeBuffer] "r"(this->writeBuffers[bufferIndex])
+          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex]), [writeBuffer] "r"(this->writeBuffers[threadIndex])
           : "rcx", "rsi", "rdi", "memory", "cc",
             "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
             "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
     }
 #elif __ARM_NEON
 #pragma omp parallel for
-    for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
     {
       __asm__ __volatile__(
           // Load the size of the buffers to x8
-          "mov x8, %[bufferSize]\n"
+          "mov x8, %[length]\n"
           // Load the address of the read buffer to x9
           "mov x9, %[readBuffer]\n"
           // Load the address of the write buffer to x10
@@ -429,7 +438,7 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
           // Fence
           "dsb sy\n"
-          : : [bufferSize] "r"(this->bufferSize), [readBuffer] "r"(this->readBuffers[bufferIndex]), [writeBuffer] "r"(this->writeBuffers[bufferIndex])
+          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex]), [writeBuffer] "r"(this->writeBuffers[threadIndex])
           : "memory", "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10");
     }
 #else
@@ -437,12 +446,12 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 #endif
 
     // // Used to verify the inline assembly works as expected
-    // for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+    // for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
     // {
-    //   for (std::size_t item = 0; item < this->bufferSize / sizeof(int64_t); item++)
+    //   for (std::size_t item = 0; item < length / sizeof(int64_t); item++)
     //   {
-    //     int64_t itemA = static_cast<int64_t *>(this->readBuffers[bufferIndex])[item];
-    //     int64_t itemB = static_cast<int64_t *>(this->writeBuffers[bufferIndex])[item];
+    //     int64_t itemA = static_cast<int64_t *>(this->readBuffers[threadIndex])[item];
+    //     int64_t itemB = static_cast<int64_t *>(this->writeBuffers[threadIndex])[item];
 
     //     if (itemA != itemB)
     //     {
@@ -461,11 +470,12 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   break;
   }
 
-  auto end = std::chrono::steady_clock::now();
+  // Get the current time
+  auto t1 = std::chrono::steady_clock::now();
 
   // Calculate the bandwidth
-  auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
-  double bandwidth = static_cast<double>(this->bufferSize * this->bufferCount) / static_cast<double>(elapsed);
+  auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
+  double bandwidth = static_cast<double>(length * this->concurrency) / static_cast<double>(elapsed);
 
   if (mode == covert_channel::contention_mode::Value::COPY)
   {
@@ -475,12 +485,117 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   return bandwidth;
 }
 
+double covert_channel::contention_generator::run(covert_channel::contention_mode mode)
+{
+  return this->run(mode, this->bufferSize);
+}
+
+std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_for(covert_channel::contention_mode mode, std::chrono::nanoseconds duration)
+{
+  // Validate parameters
+  if (duration.count() < CONTENTION_GENERATOR_MINIMUM_DURATION)
+  {
+    throw std::invalid_argument("Duration is too short");
+  }
+
+  // Get the current time
+  auto t0 = std::chrono::steady_clock::now();
+
+  // Get the initial bandwidth
+  double bandwidth = this->run(mode, CONTENTION_GENERATOR_INITIAL_LENGTH);
+  int64_t bandwidthSamples = 1;
+
+  // Calculate the course desired end time
+  auto desiredCourseEndTime = t0 + (duration * (CONTENTION_GENERATOR_COURSE_SUBDIVISOR - CONTENTION_GENERATOR_COURSE_OFFSET)) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR;
+
+  //   // Shared variables
+  //   bool sharedDone = false;
+
+  //   // Start the threads
+  // #pragma omp parallel num_threads(2) shared(sharedDone)
+  //   {
+  // #pragma omp sections
+  //     {
+  //       // Control thread
+  // #pragma omp section
+  //       {
+  //         // Sleep for the duration
+  //         precise_sleep::sleep_for(duration);
+
+  //         // Signal the worker thread
+  // #pragma omp atomic write
+  //         sharedDone = true;
+  //       }
+
+  //       // Worker thread
+  // #pragma omp section
+  //       {
+  // #pragma omp atomic read
+  //         bool localDone = sharedDone;
+
+  //         while (!localDone)
+  //         {
+  //           // Generate contention
+  //         }
+  //       }
+  //     }
+  //   }
+
+  // Course run until the precise time is reached
+  while (std::chrono::steady_clock::now() < desiredCourseEndTime)
+  {
+    // Calculate the run length (in bytes)
+    std::size_t length = std::max(static_cast<std::size_t>(static_cast<double>(duration.count()) * bandwidth) / (100 * CONTENTION_GENERATOR_COURSE_SUBDIVISOR), this->bufferSize);
+
+    // Run for the calculated length
+    double newBandwidth = this->run(mode, length);
+
+    // Update the bandwidth average
+    bandwidth = (bandwidth * static_cast<double>(bandwidthSamples) + newBandwidth) / (static_cast<double>(bandwidthSamples) + 1.0f);
+    bandwidthSamples++;
+  }
+
+  // // Get the epsilon (time to get the current time)
+  // auto t1 = std::chrono::steady_clock::now();
+  // auto t2 = std::chrono::steady_clock::now();
+  // auto epsilon = t2 - t1;
+
+  // // Calculate the precise desired end time
+  // auto desiredFineEndTime = t0 + duration - epsilon;
+
+  // // Precise run until the precise time is reached
+  // while (std::chrono::steady_clock::now() < desiredFineEndTime)
+  // {
+  //   // Calculate the run length (in bytes)
+  //   std::size_t length = std::max(static_cast<std::size_t>(static_cast<double>(duration.count()) * bandwidth) / (100 * CONTENTION_GENERATOR_FINE_SUBDIVISOR), this->bufferSize);
+
+  //   // Run for the calculated length
+  //   double newBandwidth = this->run(mode, length);
+
+  //   // Update the bandwidth average
+  //   bandwidth = (bandwidth * static_cast<double>(bandwidthSamples) + newBandwidth) / (static_cast<double>(bandwidthSamples) + 1.0f);
+  //   bandwidthSamples++;
+  // }
+
+  // Get the current time
+  auto t3 = std::chrono::steady_clock::now();
+
+  // Calculate the error
+  auto error = duration - (t3 - t0);
+
+  return std::make_tuple(bandwidth, error);
+}
+
+// std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_until(covert_channel::contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time)
+// {
+// }
+
 covert_channel::contention_generator::~contention_generator()
 {
   // Cleanup
-  for (std::size_t bufferIndex = 0; bufferIndex < this->bufferCount; bufferIndex++)
+  for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
   {
-    free(this->readBuffers[bufferIndex]);
-    free(this->writeBuffers[bufferIndex]);
+    std::free(this->readBuffers[threadIndex]);
+    std::free(this->writeBuffers[threadIndex]);
   }
 }

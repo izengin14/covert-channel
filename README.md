@@ -11,15 +11,15 @@
   - `experiments/`: standalone experiments
     - `receiver`: receiver application
       - `main.cpp` receiver application entry point
-    - `sleep`: slepe benchmark
-      - `main.cpp` sleep benchmark entry point
+    - `timing-consistency`: timing consistency benchmark
+      - `main.cpp` timing consistency benchmark entry point
     - `transmitter/`: transmitter application
       - `main.cpp` transmitter application entry point
   - `lib/`: library source code
     - `contention_generator.cpp`: contention generator implementation
-    - `contention_generator.hpp`: contention generator header
+    - `contention_generator.hpp`: contention generator definition
     - `precise_sleep.cpp`: precise sleep implementation
-    - `precise_sleep.hpp`: precise sleep header
+    - `precise_sleep.hpp`: precise sleep definition
 
 ### Setup
 

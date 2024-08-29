@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <omp.h>
 #include <string>
@@ -89,12 +90,12 @@ int main(int argc, char **argv)
   averageBandwidth /= static_cast<double>(warmupIterations);
 
   // Calculate the sleep duration (in nanoseconds) based on the average bandwidth
-  std::size_t sleepDuration = static_cast<std::size_t>(1.0 / averageBandwidth * 1e9);
+  int64_t sleepDuration = static_cast<int64_t>(1.0 / averageBandwidth * 1e9);
 
   // Transmit the message
   for (bool high : encoded)
   {
-    auto start = std::chrono::steady_clock::now();
+    auto t0 = std::chrono::steady_clock::now();
 
     // Transmit high
     if (high)
@@ -107,10 +108,10 @@ int main(int argc, char **argv)
       std::this_thread::sleep_for(std::chrono::nanoseconds(sleepDuration));
     }
 
-    auto end = std::chrono::steady_clock::now();
+    auto t1 = std::chrono::steady_clock::now();
 
     // Update the blank duration
-    sleepDuration = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+    sleepDuration = std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
 
     // Log
     std::cerr << (high ? "High" : "Low") << " for " << sleepDuration << " ns" << std::endl;

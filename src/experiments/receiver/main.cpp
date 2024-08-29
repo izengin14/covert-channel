@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <omp.h>
 
@@ -50,7 +51,7 @@ int main(int argc, char **argv)
   for (std::size_t iteration = 0; iteration < warmupIterations; iteration++)
   {
     // Get the time
-    std::size_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    int64_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
     // Run
     double bandwidth = generator.run(mode);
@@ -65,7 +66,7 @@ int main(int argc, char **argv)
   for (std::size_t iteration = 0; iteration < runIterations; iteration++)
   {
     // Get the time
-    std::size_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    int64_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
     // Run
     double bandwidth = generator.run(mode);
