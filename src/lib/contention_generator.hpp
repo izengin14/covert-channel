@@ -47,7 +47,7 @@
 /**
  * @brief Initial run length (in bytes)
  */
-#define CONTENTION_GENERATOR_INITIAL_LENGTH 10000000
+#define CONTENTION_GENERATOR_INITIAL_LENGTH 10485760
 
 /**
  * @brief Course run subdivision
@@ -67,7 +67,7 @@
  * instead. A higher value will result in a more accurate run but will also
  * increase the overhead of the function.
  */
-#define CONTENTION_GENERATOR_COURSE_OFFSET 0
+#define CONTENTION_GENERATOR_COURSE_OFFSET 1
 
 /**
  * @brief Fine run subdivision
@@ -183,10 +183,20 @@ namespace covert_channel
     /**
      * @brief Run the contention generator for the specified length
      * @param mode Contention mode
-     * @param length Length to run for (in bytes; must be less than or equal to the buffer size)
-     * @return Bandwidth (GB/s)
+     * @param length Length to run for (in bytes per thread; must be less than or equal to the
+     * buffer size)
+     * @return Per-thread bandwidth (GB/s; note that this should be doubled for the `COPY` mode
+     * to account for both read and write operations)
      */
     double run(contention_mode mode, std::size_t length);
+
+    /**
+     * @brief Calculate the aggregate bandwidth from the per-thread bandwidth
+     * @param mode Contention mode
+     * @param perThreadBandwidth Per-thread bandwidth (GB/s)
+     * @return Aggregate bandwidth (GB/s)
+     */
+    double calculate_aggregate_bandwidth(contention_mode mode, double perThreadBandwidth);
 
   public:
     /**
@@ -199,7 +209,7 @@ namespace covert_channel
     /**
      * @brief Run the contention generator for the total buffer size
      * @param mode Contention mode
-     * @return Bandwidth (GB/s)
+     * @return Aggregate bandwidth (GB/s)
      */
     double run(contention_mode mode);
 
@@ -207,7 +217,7 @@ namespace covert_channel
      * @brief Run the contention generator for a duration
      * @param mode Contention mode
      * @param duration Duration to run for
-     * @return Bandwidth (GB/s) and error
+     * @return Aggregate bandwidth (GB/s) and error
      */
     std::tuple<double, std::chrono::nanoseconds> run_for(contention_mode mode, std::chrono::nanoseconds duration);
 

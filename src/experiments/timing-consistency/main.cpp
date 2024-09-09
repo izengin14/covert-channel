@@ -114,8 +114,8 @@ int main(int argc, char **argv)
     }
 
     // Compute the error
-    // int64_t error = std::abs(std::chrono::duration_cast<std::chrono::nanoseconds>(errorDuration).count());
-    int64_t error = std::chrono::duration_cast<std::chrono::nanoseconds>(errorDuration).count();
+    int64_t error = std::abs(std::chrono::duration_cast<std::chrono::nanoseconds>(errorDuration).count());
+    // int64_t error = std::chrono::duration_cast<std::chrono::nanoseconds>(errorDuration).count();
 
     // Print the row
     std::cout << iteration << "," << error << std::endl;

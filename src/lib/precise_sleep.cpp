@@ -34,10 +34,10 @@ std::chrono::nanoseconds precise_sleep::sleep_for(std::chrono::nanoseconds durat
   auto t2 = std::chrono::steady_clock::now();
   auto epsilon = t2 - t1;
 
-  // Calculate the precise desired end time
+  // Calculate the fine desired end time
   auto desiredEndTime = t0 + duration - epsilon;
 
-  // Spin wait until the precise time is reached
+  // Spin wait until the fine time is reached
   while (std::chrono::steady_clock::now() < desiredEndTime)
   {
     // Do nothing
@@ -77,10 +77,10 @@ std::chrono::nanoseconds precise_sleep::sleep_until(std::chrono::time_point<std:
   auto t2 = std::chrono::steady_clock::now();
   auto epsilon = t2 - t1;
 
-  // Calculate the precise desired end time
+  // Calculate the fine desired end time
   auto desiredEndTime = time - epsilon;
 
-  // Spin wait until the precise time is reached
+  // Spin wait until the fine time is reached
   while (std::chrono::steady_clock::now() < desiredEndTime)
   {
     // Do nothing

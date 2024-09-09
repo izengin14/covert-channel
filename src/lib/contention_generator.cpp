@@ -473,9 +473,18 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   // Get the current time
   auto t1 = std::chrono::steady_clock::now();
 
-  // Calculate the bandwidth
+  // Calculate the elapsed time
   auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
-  double bandwidth = static_cast<double>(length * this->concurrency) / static_cast<double>(elapsed);
+
+  // Calculate the bandwidth
+  double bandwidth = static_cast<double>(length) / static_cast<double>(elapsed);
+
+  return bandwidth;
+}
+
+double covert_channel::contention_generator::calculate_aggregate_bandwidth(covert_channel::contention_mode mode, double perThreadBandwidth)
+{
+  double bandwidth = perThreadBandwidth * static_cast<double>(this->concurrency);
 
   if (mode == covert_channel::contention_mode::Value::COPY)
   {
@@ -487,7 +496,11 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
 double covert_channel::contention_generator::run(covert_channel::contention_mode mode)
 {
-  return this->run(mode, this->bufferSize);
+  // Run the contention generator for the total buffer size
+  double perThreadBandwidth = this->run(mode, this->bufferSize);
+
+  // Calculate the aggregate bandwidth
+  return this->calculate_aggregate_bandwidth(mode, perThreadBandwidth);
 }
 
 std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_for(covert_channel::contention_mode mode, std::chrono::nanoseconds duration)
@@ -501,81 +514,52 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
   // Get the current time
   auto t0 = std::chrono::steady_clock::now();
 
-  // Get the initial bandwidth
-  double bandwidth = this->run(mode, CONTENTION_GENERATOR_INITIAL_LENGTH);
-  int64_t bandwidthSamples = 1;
+  // Get the initial per-thread bandwidth
+  double perThreadBandwidth = this->run(mode, CONTENTION_GENERATOR_INITIAL_LENGTH);
+  int64_t perThreadBandwidthSamples = 1;
 
   // Calculate the course desired end time
   auto desiredCourseEndTime = t0 + (duration * (CONTENTION_GENERATOR_COURSE_SUBDIVISOR - CONTENTION_GENERATOR_COURSE_OFFSET)) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR;
 
-  //   // Shared variables
-  //   bool sharedDone = false;
-
-  //   // Start the threads
-  // #pragma omp parallel num_threads(2) shared(sharedDone)
-  //   {
-  // #pragma omp sections
-  //     {
-  //       // Control thread
-  // #pragma omp section
-  //       {
-  //         // Sleep for the duration
-  //         precise_sleep::sleep_for(duration);
-
-  //         // Signal the worker thread
-  // #pragma omp atomic write
-  //         sharedDone = true;
-  //       }
-
-  //       // Worker thread
-  // #pragma omp section
-  //       {
-  // #pragma omp atomic read
-  //         bool localDone = sharedDone;
-
-  //         while (!localDone)
-  //         {
-  //           // Generate contention
-  //         }
-  //       }
-  //     }
-  //   }
-
-  // Course run until the precise time is reached
+  // Course run until the course time is reached
   while (std::chrono::steady_clock::now() < desiredCourseEndTime)
   {
     // Calculate the run length (in bytes)
-    std::size_t length = std::max(static_cast<std::size_t>(static_cast<double>(duration.count()) * bandwidth) / (100 * CONTENTION_GENERATOR_COURSE_SUBDIVISOR), this->bufferSize);
+    std::size_t length = std::min(static_cast<std::size_t>(static_cast<double>(duration.count()) * perThreadBandwidth) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR, this->bufferSize);
 
     // Run for the calculated length
-    double newBandwidth = this->run(mode, length);
+    double newPerThreadBandwidth = this->run(mode, length);
 
     // Update the bandwidth average
-    bandwidth = (bandwidth * static_cast<double>(bandwidthSamples) + newBandwidth) / (static_cast<double>(bandwidthSamples) + 1.0f);
-    bandwidthSamples++;
+    perThreadBandwidth = (perThreadBandwidth * static_cast<double>(perThreadBandwidthSamples) + newPerThreadBandwidth) / (static_cast<double>(perThreadBandwidthSamples) + 1.0f);
+    perThreadBandwidthSamples++;
   }
 
-  // // Get the epsilon (time to get the current time)
-  // auto t1 = std::chrono::steady_clock::now();
-  // auto t2 = std::chrono::steady_clock::now();
-  // auto epsilon = t2 - t1;
+  // Get the epsilon (time to get the current time)
+  auto t1 = std::chrono::steady_clock::now();
+  auto t2 = std::chrono::steady_clock::now();
+  auto epsilon = t2 - t1;
 
-  // // Calculate the precise desired end time
-  // auto desiredFineEndTime = t0 + duration - epsilon;
+  // Calculate the fine desired end time
+  auto desiredEndTime = t0 + duration - epsilon;
 
-  // // Precise run until the precise time is reached
-  // while (std::chrono::steady_clock::now() < desiredFineEndTime)
-  // {
-  //   // Calculate the run length (in bytes)
-  //   std::size_t length = std::max(static_cast<std::size_t>(static_cast<double>(duration.count()) * bandwidth) / (100 * CONTENTION_GENERATOR_FINE_SUBDIVISOR), this->bufferSize);
+  // Fine run until the fine time is reached
+  while (std::chrono::steady_clock::now() < desiredEndTime)
+  {
+    // Calculate the run length (in bytes)
+    std::size_t length = std::min(static_cast<std::size_t>(
+                                      (static_cast<double>(CONTENTION_GENERATOR_COURSE_OFFSET) / static_cast<double>(CONTENTION_GENERATOR_COURSE_SUBDIVISOR)) *
+                                      static_cast<double>(duration.count()) * perThreadBandwidth) /
+                                      CONTENTION_GENERATOR_FINE_SUBDIVISOR,
+                                  this->bufferSize);
 
-  //   // Run for the calculated length
-  //   double newBandwidth = this->run(mode, length);
+    // Run for the calculated length
+    double newPerThreadBandwidth = this->run(mode, length);
 
-  //   // Update the bandwidth average
-  //   bandwidth = (bandwidth * static_cast<double>(bandwidthSamples) + newBandwidth) / (static_cast<double>(bandwidthSamples) + 1.0f);
-  //   bandwidthSamples++;
-  // }
+    // Update the bandwidth average
+    perThreadBandwidth = (perThreadBandwidth * static_cast<double>(perThreadBandwidthSamples) + newPerThreadBandwidth) / (static_cast<double>(perThreadBandwidthSamples) + 1.0f);
+    perThreadBandwidthSamples++;
+  }
 
   // Get the current time
   auto t3 = std::chrono::steady_clock::now();
@@ -583,7 +567,10 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
   // Calculate the error
   auto error = duration - (t3 - t0);
 
-  return std::make_tuple(bandwidth, error);
+  // Calculate the aggregate bandwidth
+  double aggregateBandwidth = this->calculate_aggregate_bandwidth(mode, perThreadBandwidth);
+
+  return std::make_tuple(aggregateBandwidth, error);
 }
 
 // std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_until(covert_channel::contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time)
