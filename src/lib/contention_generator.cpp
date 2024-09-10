@@ -86,6 +86,10 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   {
     throw std::invalid_argument("Length must be less than or equal to the buffer size");
   }
+  else if (length % alignment != 0)
+  {
+    throw std::invalid_argument("Length must be a multiple of the alignment");
+  }
 
   // Get the current time
   auto t0 = std::chrono::steady_clock::now();
@@ -533,7 +537,12 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
   while (std::chrono::steady_clock::now() < courseEndTime)
   {
     // Calculate the run length (in bytes)
-    std::size_t length = std::min(static_cast<std::size_t>(static_cast<double>(duration.count()) * perThreadBandwidth) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR, this->bufferSize);
+    std::size_t length = (std::min(
+      static_cast<std::size_t>(
+        static_cast<double>(duration.count()) * perThreadBandwidth
+      ) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR,
+      this->bufferSize
+    ) / this->alignment) * this->alignment;
 
     // Run for the calculated length
     double newPerThreadBandwidth = this->run(mode, length);
@@ -555,11 +564,15 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
   while (std::chrono::steady_clock::now() < desiredEndTime)
   {
     // Calculate the run length (in bytes)
-    std::size_t length = std::min(static_cast<std::size_t>(
-                                      (static_cast<double>(CONTENTION_GENERATOR_COURSE_OFFSET) / static_cast<double>(CONTENTION_GENERATOR_COURSE_SUBDIVISOR)) *
-                                      static_cast<double>(duration.count()) * perThreadBandwidth) /
-                                      CONTENTION_GENERATOR_FINE_SUBDIVISOR,
-                                  this->bufferSize);
+    std::size_t length = (std::min(
+      static_cast<std::size_t>(
+        (
+          static_cast<double>(CONTENTION_GENERATOR_COURSE_OFFSET) / static_cast<double>(CONTENTION_GENERATOR_COURSE_SUBDIVISOR)) *
+                                      static_cast<double>(duration.count()
+        ) * perThreadBandwidth
+      ) / CONTENTION_GENERATOR_FINE_SUBDIVISOR,
+      this->bufferSize
+    ) / this->alignment) * this->alignment;
 
     // Run for the calculated length
     double newPerThreadBandwidth = this->run(mode, length);
