@@ -98,10 +98,10 @@ int main(int argc, char **argv)
       {
         errorDuration = std::get<1>(generator->run_for(*contentionMode, duration));
       }
-      // else
-      // {
-      //   errorDuration = std::get<1>(generator->run_until(*contentionMode, std::chrono::steady_clock::now() + duration));
-      // }
+      else
+      {
+        errorDuration = std::get<1>(generator->run_until(*contentionMode, std::chrono::steady_clock::now() + duration));
+      }
 #pragma GCC diagnostic pop
     }
     else if (mode == SLEEP_FOR_MODE)
@@ -115,7 +115,6 @@ int main(int argc, char **argv)
 
     // Compute the error
     int64_t error = std::abs(std::chrono::duration_cast<std::chrono::nanoseconds>(errorDuration).count());
-    // int64_t error = std::chrono::duration_cast<std::chrono::nanoseconds>(errorDuration).count();
 
     // Print the row
     std::cout << iteration << "," << error << std::endl;

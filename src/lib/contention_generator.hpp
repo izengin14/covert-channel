@@ -221,13 +221,13 @@ namespace covert_channel
      */
     std::tuple<double, std::chrono::nanoseconds> run_for(contention_mode mode, std::chrono::nanoseconds duration);
 
-    // /**
-    //  * @brief Run the contention generator until a time
-    //  * @param mode Contention mode
-    //  * @param time Time to run until
-    //  * @return Bandwidth (GB/s) and error
-    //  */
-    // std::tuple<double, std::chrono::nanoseconds> run_until(contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time);
+    /**
+     * @brief Run the contention generator until a time
+     * @param mode Contention mode
+     * @param time Time to run until
+     * @return Aggregate bandwidth (GB/s) and error
+     */
+    std::tuple<double, std::chrono::nanoseconds> run_until(contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time);
 
     /**
      * @brief Destroy the contention generator object

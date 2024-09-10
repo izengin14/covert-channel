@@ -505,24 +505,32 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
 
 std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_for(covert_channel::contention_mode mode, std::chrono::nanoseconds duration)
 {
-  // Validate parameters
-  if (duration.count() < CONTENTION_GENERATOR_MINIMUM_DURATION)
-  {
-    throw std::invalid_argument("Duration is too short");
-  }
+  return this->run_until(mode, std::chrono::steady_clock::now() + duration);
+}
 
+std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_until(covert_channel::contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time)
+{
   // Get the current time
   auto t0 = std::chrono::steady_clock::now();
+
+  // Calculate the duration
+  auto duration = time - t0;
+
+  // Validate parameters
+  if (time <= (t0 + std::chrono::nanoseconds(CONTENTION_GENERATOR_MINIMUM_DURATION)))
+  {
+    throw std::invalid_argument("Time is too soon");
+  }
 
   // Get the initial per-thread bandwidth
   double perThreadBandwidth = this->run(mode, CONTENTION_GENERATOR_INITIAL_LENGTH);
   int64_t perThreadBandwidthSamples = 1;
 
   // Calculate the course desired end time
-  auto desiredCourseEndTime = t0 + (duration * (CONTENTION_GENERATOR_COURSE_SUBDIVISOR - CONTENTION_GENERATOR_COURSE_OFFSET)) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR;
+  auto courseEndTime = t0 + duration * (CONTENTION_GENERATOR_COURSE_SUBDIVISOR - CONTENTION_GENERATOR_COURSE_OFFSET) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR;
 
   // Course run until the course time is reached
-  while (std::chrono::steady_clock::now() < desiredCourseEndTime)
+  while (std::chrono::steady_clock::now() < courseEndTime)
   {
     // Calculate the run length (in bytes)
     std::size_t length = std::min(static_cast<std::size_t>(static_cast<double>(duration.count()) * perThreadBandwidth) / CONTENTION_GENERATOR_COURSE_SUBDIVISOR, this->bufferSize);
@@ -541,9 +549,9 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
   auto epsilon = t2 - t1;
 
   // Calculate the fine desired end time
-  auto desiredEndTime = t0 + duration - epsilon;
+  auto desiredEndTime = time - epsilon;
 
-  // Fine run until the fine time is reached
+  // Fine run until the fine desired time is reached
   while (std::chrono::steady_clock::now() < desiredEndTime)
   {
     // Calculate the run length (in bytes)
@@ -572,10 +580,6 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
 
   return std::make_tuple(aggregateBandwidth, error);
 }
-
-// std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_until(covert_channel::contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time)
-// {
-// }
 
 covert_channel::contention_generator::~contention_generator()
 {
