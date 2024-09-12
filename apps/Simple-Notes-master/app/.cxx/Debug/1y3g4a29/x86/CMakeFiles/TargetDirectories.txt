@@ -1,3 +1,0 @@
-/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/1y3g4a29/x86/CMakeFiles/pro.dir
-/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/1y3g4a29/x86/CMakeFiles/edit_cache.dir
-/Users/porterfedrickson/Desktop/Field Session/covert-channel/apps/Simple-Notes-master/app/.cxx/Debug/1y3g4a29/x86/CMakeFiles/rebuild_cache.dir
