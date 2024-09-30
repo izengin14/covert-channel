@@ -1,7 +1,7 @@
 /**
  * @file Timing consistency benchmark
- * @details Run with `./build/timing-consistency <mode (one of run-for, run-until, sleep-for, or sleep-until)> <iterations> <duration in nanoseconds> [contention mode (one of read, write, or copy)] [parallelism (0 for all cores)] [buffer size in bytes]` (e.g.: run-for mode, 32 iterations, 1 second each, copy contention mode, all cores, and 1 GiB buffer: `./build/timing-consistency run-for 32 1000000000 copy 0 1073741824`)
- * Note that contention mode, parallelism, and buffer size are required for run-for and run-until modes
+ * @details Run with `./build/timing-consistency <mode (one of run-for, run-until, sleep-for, or sleep-until)> <iterations> <duration in nanoseconds> [contention mode (one of read, write, or copy)] [non temporal] [parallelism (0 for all cores)] [buffer size in bytes]` (e.g.: run-for mode, 32 iterations, 1 second each, copy contention mode, non temporal, all cores, and 1 GiB buffer: `./build/timing-consistency run-for 32 1000000000 copy true 0 1073741824`)
+ * Note that contention mode, non temporal, parallelism, and buffer size are required for run-for and run-until modes
  */
 
 #define RUN_FOR_MODE "run-for"
@@ -22,9 +22,9 @@
 int main(int argc, char **argv)
 {
   // Print usage
-  if (argc != 4 && argc != 7)
+  if (argc != 4 && argc != 8)
   {
-    std::cerr << "Usage: " << argv[0] << " <mode (one of " << RUN_FOR_MODE << ", " << RUN_UNTIL_MODE << ", " << SLEEP_FOR_MODE << ", " << SLEEP_UNTIL_MODE << " <iterations> <duration in nanoseconds> [contention mode (one of read, write, or copy)] [parallelism (0 for all cores)] [buffer size in bytes]" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <mode (one of " << RUN_FOR_MODE << ", " << RUN_UNTIL_MODE << ", " << SLEEP_FOR_MODE << ", " << SLEEP_UNTIL_MODE << " <iterations> <duration in nanoseconds> [contention mode (one of read, write, or copy)] [non temporal] [parallelism (0 for all cores)] [buffer size in bytes]" << std::endl;
     return 1;
   }
 
@@ -49,13 +49,15 @@ int main(int argc, char **argv)
   // Initialize the contention generator
   covert_channel::contention_generator *generator = nullptr;
   covert_channel::contention_mode *contentionMode = nullptr;
+  bool nonTemporal = false;
 
   if (mode == RUN_FOR_MODE || mode == RUN_UNTIL_MODE)
   {
     // Parse arguments
     contentionMode = new covert_channel::contention_mode(argv[4]);
-    std::size_t parallelism = strtoul(argv[5], nullptr, 0);
-    std::size_t bufferSize = strtoul(argv[6], nullptr, 0);
+    nonTemporal = std::string(argv[5]) == "true";
+    std::size_t parallelism = strtoul(argv[6], nullptr, 0);
+    std::size_t bufferSize = strtoul(argv[7], nullptr, 0);
 
     // Validate arguments
     if (bufferSize == 0)
@@ -96,11 +98,11 @@ int main(int argc, char **argv)
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
       if (mode == RUN_FOR_MODE)
       {
-        errorDuration = std::get<1>(generator->run_for(*contentionMode, duration));
+        errorDuration = std::get<1>(generator->run_for(*contentionMode, nonTemporal, duration));
       }
       else
       {
-        errorDuration = std::get<1>(generator->run_until(*contentionMode, std::chrono::steady_clock::now() + duration));
+        errorDuration = std::get<1>(generator->run_until(*contentionMode, nonTemporal, std::chrono::steady_clock::now() + duration));
       }
 #pragma GCC diagnostic pop
     }

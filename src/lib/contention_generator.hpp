@@ -5,18 +5,29 @@
 #pragma once
 
 #include <chrono>
+#include <cstdbool>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <tuple>
 #include <vector>
 
-#ifdef __AVX2__
+/**
+ * @brief Whether or not to verify the copy operation
+ * @details This is used to verify that the copy operation was successful by
+ * checking that every item in the write buffer is equal to the corresponding
+ * item in the read buffer. This is useful for debugging purposes but should
+ * NOT be enabled in production code as it will significantly slow down the
+ * contention generator.
+ */
+#define CONTENTION_GENERATOR_COPY_VERIFY false
+
+#if defined(__AVX2__)
 /**
  * @brief Vector lane size
  */
 #define CONTENTION_GENERATOR_LANE_SIZE 32
-#elif __ARM_NEON
+#elif defined(__ARM_NEON) && defined(__aarch64__)
 /**
  * @brief Vector lane size
  */
@@ -131,11 +142,6 @@ namespace covert_channel
     constexpr operator Value() const { return value; }
 
     /**
-     * @brief Contention mode boolean operator (deleted)
-     */
-    explicit operator bool() const = delete;
-
-    /**
      * @brief Convert a string to a contention mode
      * @param mode Contention mode string
      * @return Contention mode
@@ -173,22 +179,33 @@ namespace covert_channel
     /**
      * @brief Read buffers
      */
-    std::vector<void *> readBuffers;
+    std::vector<std::uint8_t *> readBuffers;
+
+    /**
+     * @brief Read buffer index (in bytes)
+     */
+    std::size_t readBufferIndex;
 
     /**
      * @brief Write buffers
      */
-    std::vector<void *> writeBuffers;
+    std::vector<std::uint8_t *> writeBuffers;
+
+    /**
+     * @brief Write buffer index (in bytes)
+     */
+    std::size_t writeBufferIndex;
 
     /**
      * @brief Run the contention generator for the specified length
      * @param mode Contention mode
+     * @param nonTemporal Non-temporal hint
      * @param length Length to run for (in bytes per thread; must be less than or equal to the
      * buffer size)
      * @return Per-thread bandwidth (GB/s; note that this should be doubled for the `COPY` mode
      * to account for both read and write operations)
      */
-    double run(contention_mode mode, std::size_t length);
+    double run(contention_mode mode, bool nonTemporal, std::size_t runLength);
 
     /**
      * @brief Calculate the aggregate bandwidth from the per-thread bandwidth
@@ -209,25 +226,28 @@ namespace covert_channel
     /**
      * @brief Run the contention generator for the total buffer size
      * @param mode Contention mode
+     * @param nonTemporal Non-temporal hint
      * @return Aggregate bandwidth (GB/s)
      */
-    double run(contention_mode mode);
+    double run(contention_mode mode, bool nonTemporal);
 
     /**
      * @brief Run the contention generator for a duration
      * @param mode Contention mode
+     * @param nonTemporal Non-temporal hint
      * @param duration Duration to run for
      * @return Aggregate bandwidth (GB/s) and error
      */
-    std::tuple<double, std::chrono::nanoseconds> run_for(contention_mode mode, std::chrono::nanoseconds duration);
+    std::tuple<double, std::chrono::nanoseconds> run_for(contention_mode mode, bool nonTemporal, std::chrono::nanoseconds duration);
 
     /**
      * @brief Run the contention generator until a time
      * @param mode Contention mode
+     * @param nonTemporal Non-temporal hint
      * @param time Time to run until
      * @return Aggregate bandwidth (GB/s) and error
      */
-    std::tuple<double, std::chrono::nanoseconds> run_until(contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time);
+    std::tuple<double, std::chrono::nanoseconds> run_until(contention_mode mode, bool nonTemporal, std::chrono::time_point<std::chrono::steady_clock> time);
 
     /**
      * @brief Destroy the contention generator object

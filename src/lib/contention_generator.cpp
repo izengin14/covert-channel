@@ -3,11 +3,11 @@
  */
 
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <locale>
 #include <new>
 #include <stdexcept>
-#include <stdlib.h>
 #include <unordered_map>
 
 #include "contention_generator.hpp"
@@ -58,6 +58,8 @@ covert_channel::contention_generator::contention_generator(std::size_t _concurre
   // Update state
   this->concurrency = _concurrency;
   this->bufferSize = _bufferSize;
+  this->readBufferIndex = 0;
+  this->writeBufferIndex = 0;
 
   // Allocate the buffers
   this->readBuffers.reserve(this->concurrency);
@@ -65,34 +67,38 @@ covert_channel::contention_generator::contention_generator(std::size_t _concurre
 
   for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
   {
-    this->readBuffers.push_back(std::aligned_alloc(alignment, _bufferSize));
-    if (this->readBuffers.back() == nullptr)
+    // Allocate the read buffer
+    std::uint8_t *readBuffer = static_cast<std::uint8_t *>(std::aligned_alloc(alignment, _bufferSize));
+    if (readBuffer == nullptr)
     {
       throw std::bad_alloc();
     }
 
-    this->writeBuffers.push_back(std::aligned_alloc(alignment, _bufferSize));
-    if (this->writeBuffers.back() == nullptr)
+    // Add the read buffer
+    this->readBuffers.push_back(readBuffer);
+
+    // Allocate the write buffer
+    std::uint8_t *writeBuffer = static_cast<std::uint8_t *>(std::aligned_alloc(alignment, _bufferSize));
+    if (writeBuffer == nullptr)
     {
       throw std::bad_alloc();
     }
+
+    // Add the write buffer
+    this->writeBuffers.push_back(writeBuffer);
   }
 }
 
-double covert_channel::contention_generator::run(covert_channel::contention_mode mode, std::size_t length)
+double covert_channel::contention_generator::run(covert_channel::contention_mode mode, bool nonTemporal, std::size_t runLength)
 {
   // Validate parameters
-  if (length > this->bufferSize)
+  if (runLength == 0)
   {
-    throw std::invalid_argument("Length must be less than or equal to the buffer size");
+    throw std::invalid_argument("Run length must be a positive integer");
   }
-  else if (length % alignment != 0)
+  else if (runLength % alignment != 0)
   {
-    throw std::invalid_argument("Length must be a multiple of the alignment");
-  }
-  else if (length == 0)
-  {
-    throw std::invalid_argument("Length must be a positive integer");
+    throw std::invalid_argument("Run length must be a multiple of the alignment");
   }
 
   // Get the current time
@@ -103,371 +109,1026 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   {
   case covert_channel::contention_mode::Value::READ:
   {
-#ifdef __AVX2__
-#pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+    if (nonTemporal)
     {
-      __asm__ __volatile__(
-          // Load the size of the buffers to rcx
-          "lea (%[length]), %%rcx\n"
-          // Load the address of the read buffer to source index (rsi)
-          "lea (%[readBuffer]), %%rsi\n"
-
-          // Skip the loop if less than 512 bytes
-          "cmp $512, %%rcx\n"
-          "jl 2f\n"
-
-          // Loop
-          "1:\n"
-          "vmovntdqa (%%rsi), %%ymm0\n"
-          "vmovntdqa 32(%%rsi), %%ymm0\n"
-          "vmovntdqa 64(%%rsi), %%ymm0\n"
-          "vmovntdqa 96(%%rsi), %%ymm0\n"
-          "vmovntdqa 128(%%rsi), %%ymm0\n"
-          "vmovntdqa 160(%%rsi), %%ymm0\n"
-          "vmovntdqa 192(%%rsi), %%ymm0\n"
-          "vmovntdqa 224(%%rsi), %%ymm0\n"
-          "vmovntdqa 256(%%rsi), %%ymm0\n"
-          "vmovntdqa 288(%%rsi), %%ymm0\n"
-          "vmovntdqa 320(%%rsi), %%ymm0\n"
-          "vmovntdqa 352(%%rsi), %%ymm0\n"
-          "vmovntdqa 384(%%rsi), %%ymm0\n"
-          "vmovntdqa 416(%%rsi), %%ymm0\n"
-          "vmovntdqa 448(%%rsi), %%ymm0\n"
-          "vmovntdqa 480(%%rsi), %%ymm0\n"
-
-          // Loop iteration
-          "add $512, %%rsi\n"
-          "sub $512, %%rcx\n"
-          "cmp $512, %%rcx\n"
-          "jge 1b\n"
-
-          // End of the loop
-          "2:\n"
-
-          // Fence
-          "sfence\n"
-          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex])
-          : "rcx", "rsi", "cc", "ymm0");
-    }
-#elif __ARM_NEON
+#if defined(__AVX2__)
 #pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
-    {
-      __asm__ __volatile__(
-          // Load the size of the buffers to x8
-          "mov x8, %[length]\n"
-          // Load the address of the read buffer to x9
-          "mov x9, %[readBuffer]\n"
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "lea (%[runLength]), %%rcx\n"
 
-          // Skip the loop if less than 256 bytes
-          "cmp x8, #256\n"
-          "blt end\n"
+            // Skip the loop if less than 512 bytes
+            "cmp $512, %%rcx\n"
+            "jl 2f\n"
 
-          // Loop
-          "1:\n"
-          "ldnp x0, x1, [x9]\n"
-          "ldnp x0, x1, [x9, #16]\n"
-          "ldnp x0, x1, [x9, #32]\n"
-          "ldnp x0, x1, [x9, #48]\n"
-          "ldnp x0, x1, [x9, #64]\n"
-          "ldnp x0, x1, [x9, #80]\n"
-          "ldnp x0, x1, [x9, #96]\n"
-          "ldnp x0, x1, [x9, #112]\n"
-          "ldnp x0, x1, [x9, #128]\n"
-          "ldnp x0, x1, [x9, #144]\n"
-          "ldnp x0, x1, [x9, #160]\n"
-          "ldnp x0, x1, [x9, #176]\n"
-          "ldnp x0, x1, [x9, #192]\n"
-          "ldnp x0, x1, [x9, #208]\n"
-          "ldnp x0, x1, [x9, #224]\n"
-          "ldnp x0, x1, [x9, #240]\n"
+            // Load the buffer start addresses
+            "lea (%[readBufferStart]), %%r8\n"
 
-          // Loop iteration
-          "sub x8, x8, #256\n"
-          "cbnz x8, 1b\n"
+            // Load the buffer end addresses
+            "lea (%[readBufferEnd]), %%r10\n"
 
-          // End of the loop
-          "2:\n"
+            // Load the initial buffer pointers
+            "lea (%[readBufferInitialPointer]), %%rsi\n"
 
-          // Fence
-          "dsb sy\n"
-          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex])
-          : "cc", "x0", "x1", "x8", "x9");
-    }
+            // Loop
+            "1:\n"
+            "vmovntdqa (%%rsi), %%ymm0\n"
+            "vmovntdqa 32(%%rsi), %%ymm1\n"
+            "vmovntdqa 64(%%rsi), %%ymm2\n"
+            "vmovntdqa 96(%%rsi), %%ymm3\n"
+            "vmovntdqa 128(%%rsi), %%ymm4\n"
+            "vmovntdqa 160(%%rsi), %%ymm5\n"
+            "vmovntdqa 192(%%rsi), %%ymm6\n"
+            "vmovntdqa 224(%%rsi), %%ymm7\n"
+            "vmovntdqa 256(%%rsi), %%ymm8\n"
+            "vmovntdqa 288(%%rsi), %%ymm9\n"
+            "vmovntdqa 320(%%rsi), %%ymm10\n"
+            "vmovntdqa 352(%%rsi), %%ymm11\n"
+            "vmovntdqa 384(%%rsi), %%ymm12\n"
+            "vmovntdqa 416(%%rsi), %%ymm13\n"
+            "vmovntdqa 448(%%rsi), %%ymm14\n"
+            "vmovntdqa 480(%%rsi), %%ymm15\n"
+
+            // Update the buffer pointers
+            "add $512, %%rsi\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp %%r10, %%rsi\n"
+            "cmovae %%r8, %%rsi\n"
+
+            // Update the loop iterator
+            "sub $512, %%rcx\n"
+
+            // Jump back to the start of the loop
+            "cmp $512, %%rcx\n"
+            "jge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "sfence\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex])
+            : "cc", "rcx", "rsi", "r8", "r10",
+              "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
+              "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+      }
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "mov x19, %[runLength]\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp x19, #512\n"
+            "blt 2f\n"
+
+            // Load the buffer start addresses
+            "mov x20, %[readBufferStart]\n"
+
+            // Load the buffer end addresses
+            "mov x22, %[readBufferEnd]\n"
+
+            // Load the initial buffer pointers
+            "mov x24, %[readBufferInitialPointer]\n"
+
+            // Loop
+            "1:\n"
+            "ldnp x0, x1, [x24]\n"
+            "ldnp x2, x3, [x24, #16]\n"
+            "ldnp x4, x5, [x24, #32]\n"
+            "ldnp x6, x7, [x24, #48]\n"
+            "ldnp x8, x9, [x24, #64]\n"
+            "ldnp x10, x11, [x24, #80]\n"
+            "ldnp x12, x13, [x24, #96]\n"
+            "ldnp x14, x15, [x24, #112]\n"
+
+            "ldnp x0, x1, [x24, #128]\n"
+            "ldnp x2, x3, [x24, #144]\n"
+            "ldnp x4, x5, [x24, #160]\n"
+            "ldnp x6, x7, [x24, #176]\n"
+            "ldnp x8, x9, [x24, #192]\n"
+            "ldnp x10, x11, [x24, #208]\n"
+            "ldnp x12, x13, [x24, #224]\n"
+            "ldnp x14, x15, [x24, #240]\n"
+
+            "ldnp x0, x1, [x24, #256]\n"
+            "ldnp x2, x3, [x24, #272]\n"
+            "ldnp x4, x5, [x24, #288]\n"
+            "ldnp x6, x7, [x24, #304]\n"
+            "ldnp x8, x9, [x24, #320]\n"
+            "ldnp x10, x11, [x24, #336]\n"
+            "ldnp x12, x13, [x24, #352]\n"
+            "ldnp x14, x15, [x24, #368]\n"
+
+            "ldnp x0, x1, [x24, #384]\n"
+            "ldnp x2, x3, [x24, #400]\n"
+            "ldnp x4, x5, [x24, #416]\n"
+            "ldnp x6, x7, [x24, #432]\n"
+            "ldnp x8, x9, [x24, #448]\n"
+            "ldnp x10, x11, [x24, #464]\n"
+            "ldnp x12, x13, [x24, #480]\n"
+            "ldnp x14, x15, [x24, #496]\n"
+
+            // Update the buffer pointers
+            "add x24, x24, #512\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp x24, x22\n"
+            "csel x24, x20, x24, ge\n"
+
+            // Update the loop iterator
+            "sub x19, x19, #512\n"
+
+            // Jump back to the start of the loop
+            "cmp x19, #512\n"
+            "bge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "dsb sy\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex])
+            : "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10",
+              "x11", "x12", "x13", "x14", "x15", "x19", "x20", "x22", "x24");
+      }
 #else
 #error "Unsupported architecture";
 #endif
+    }
+    else
+    {
+#if defined(__AVX2__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "lea (%[runLength]), %%rcx\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp $512, %%rcx\n"
+            "jl 2f\n"
+
+            // Load the buffer start addresses
+            "lea (%[readBufferStart]), %%r8\n"
+
+            // Load the buffer end addresses
+            "lea (%[readBufferEnd]), %%r10\n"
+
+            // Load the initial buffer pointers
+            "lea (%[readBufferInitialPointer]), %%rsi\n"
+
+            // Loop
+            "1:\n"
+            "vmovdqa (%%rsi), %%ymm0\n"
+            "vmovdqa 32(%%rsi), %%ymm1\n"
+            "vmovdqa 64(%%rsi), %%ymm2\n"
+            "vmovdqa 96(%%rsi), %%ymm3\n"
+            "vmovdqa 128(%%rsi), %%ymm4\n"
+            "vmovdqa 160(%%rsi), %%ymm5\n"
+            "vmovdqa 192(%%rsi), %%ymm6\n"
+            "vmovdqa 224(%%rsi), %%ymm7\n"
+            "vmovdqa 256(%%rsi), %%ymm8\n"
+            "vmovdqa 288(%%rsi), %%ymm9\n"
+            "vmovdqa 320(%%rsi), %%ymm10\n"
+            "vmovdqa 352(%%rsi), %%ymm11\n"
+            "vmovdqa 384(%%rsi), %%ymm12\n"
+            "vmovdqa 416(%%rsi), %%ymm13\n"
+            "vmovdqa 448(%%rsi), %%ymm14\n"
+            "vmovdqa 480(%%rsi), %%ymm15\n"
+
+            // Update the buffer pointers
+            "add $512, %%rsi\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp %%r10, %%rsi\n"
+            "cmovae %%r8, %%rsi\n"
+
+            // Update the loop iterator
+            "sub $512, %%rcx\n"
+
+            // Jump back to the start of the loop
+            "cmp $512, %%rcx\n"
+            "jge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "sfence\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex])
+            : "cc", "rcx", "rsi", "r8", "r10",
+              "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
+              "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+      }
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "mov x19, %[runLength]\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp x19, #512\n"
+            "blt 2f\n"
+
+            // Load the buffer start addresses
+            "mov x20, %[readBufferStart]\n"
+
+            // Load the buffer end addresses
+            "mov x22, %[readBufferEnd]\n"
+
+            // Load the initial buffer pointers
+            "mov x24, %[readBufferInitialPointer]\n"
+
+            // Loop
+            "1:\n"
+            "ld1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x24], #64\n"
+            "ld1 {v4.16b, v5.16b, v6.16b, v7.16b}, [x24], #64\n"
+            "ld1 {v8.16b, v9.16b, v10.16b, v11.16b}, [x24], #64\n"
+            "ld1 {v12.16b, v13.16b, v14.16b, v15.16b}, [x24], #64\n"
+            "ld1 {v16.16b, v17.16b, v18.16b, v19.16b}, [x24], #64\n"
+            "ld1 {v20.16b, v21.16b, v22.16b, v23.16b}, [x24], #64\n"
+            "ld1 {v24.16b, v25.16b, v26.16b, v27.16b}, [x24], #64\n"
+            "ld1 {v28.16b, v29.16b, v30.16b, v31.16b}, [x24], #64\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp x24, x22\n"
+            "csel x24, x20, x24, ge\n"
+
+            // Update the loop iterator
+            "sub x19, x19, #512\n"
+
+            // Jump back to the start of the loop
+            "cmp x19, #512\n"
+            "bge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "dsb sy\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex])
+            : "cc", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "v0", "v1", "v2", "v3",
+              "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17",
+              "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30",
+              "v31");
+      }
+#else
+#error "Unsupported architecture";
+#endif
+    }
   }
   break;
 
   case covert_channel::contention_mode::Value::WRITE:
   {
-#ifdef __AVX2__
-#pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+    if (nonTemporal)
     {
-      __asm__ __volatile__(
-          // Load the size of the buffers to rcx
-          "lea (%[length]), %%rcx\n"
-          // Load the address of the write buffer to destination index (rdi)
-          "lea (%[writeBuffer]), %%rdi\n"
-
-          // Skip the loop if less than 512 bytes
-          "cmp $512, %%rcx\n"
-          "jl 2f\n"
-
-          // Zero out the ymm0 register (XOR it with itself)
-          "vxorps %%ymm0, %%ymm0, %%ymm0\n"
-
-          // Loop
-          "1:\n"
-          "vmovntdq %%ymm0, (%%rdi)\n"
-          "vmovntdq %%ymm0, 32(%%rdi)\n"
-          "vmovntdq %%ymm0, 64(%%rdi)\n"
-          "vmovntdq %%ymm0, 96(%%rdi)\n"
-          "vmovntdq %%ymm0, 128(%%rdi)\n"
-          "vmovntdq %%ymm0, 160(%%rdi)\n"
-          "vmovntdq %%ymm0, 192(%%rdi)\n"
-          "vmovntdq %%ymm0, 224(%%rdi)\n"
-          "vmovntdq %%ymm0, 256(%%rdi)\n"
-          "vmovntdq %%ymm0, 288(%%rdi)\n"
-          "vmovntdq %%ymm0, 320(%%rdi)\n"
-          "vmovntdq %%ymm0, 352(%%rdi)\n"
-          "vmovntdq %%ymm0, 384(%%rdi)\n"
-          "vmovntdq %%ymm0, 416(%%rdi)\n"
-          "vmovntdq %%ymm0, 448(%%rdi)\n"
-          "vmovntdq %%ymm0, 480(%%rdi)\n"
-
-          // Loop iteration
-          "add $512, %%rdi\n"
-          "sub $512, %%rcx\n"
-          "cmp $512, %%rcx\n"
-          "jge 1b\n"
-
-          // End of the loop
-          "2:\n"
-
-          // Fence
-          "sfence\n"
-          : : [length] "r"(length), [writeBuffer] "r"(this->writeBuffers[threadIndex])
-          : "rcx", "rdi", "memory", "cc",
-            "ymm0");
-    }
-#elif __ARM_NEON
+#if defined(__AVX2__)
 #pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
-    {
-      __asm__ __volatile__(
-          // Load the size of the buffers to x8
-          "mov x8, %[length]\n"
-          // Load the address of the write buffer to x10
-          "mov x10, %[writeBuffer]\n"
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "lea (%[runLength]), %%rcx\n"
 
-          // Skip the loop if less than 256 bytes
-          "cmp x8, #256\n"
-          "blt end\n"
+            // Skip the loop if less than 512 bytes
+            "cmp $512, %%rcx\n"
+            "jl 2f\n"
 
-          // Loop
-          "1:\n"
-          "stnp x0, x1, [x10]\n"
-          "stnp x0, x1, [x10, #16]\n"
-          "stnp x0, x1, [x10, #32]\n"
-          "stnp x0, x1, [x10, #48]\n"
-          "stnp x0, x1, [x10, #64]\n"
-          "stnp x0, x1, [x10, #80]\n"
-          "stnp x0, x1, [x10, #96]\n"
-          "stnp x0, x1, [x10, #112]\n"
-          "stnp x0, x1, [x10, #128]\n"
-          "stnp x0, x1, [x10, #144]\n"
-          "stnp x0, x1, [x10, #160]\n"
-          "stnp x0, x1, [x10, #176]\n"
-          "stnp x0, x1, [x10, #192]\n"
-          "stnp x0, x1, [x10, #208]\n"
-          "stnp x0, x1, [x10, #224]\n"
-          "stnp x0, x1, [x10, #240]\n"
+            // Load the buffer start addresses
+            "lea (%[writeBufferStart]), %%r9\n"
 
-          // Loop iteration
-          "sub x8, x8, #256\n"
-          "cbnz x8, 1b\n"
+            // Load the buffer end addresses
+            "lea (%[writeBufferEnd]), %%r11\n"
 
-          // End of the loop
-          "2:\n"
+            // Load the initial buffer pointers
+            "lea (%[writeBufferInitialPointer]), %%rdi\n"
 
-          // Fence
-          "dsb sy\n"
-          : : [length] "r"(length), [writeBuffer] "r"(this->writeBuffers[threadIndex])
-          : "memory", "cc", "x0", "x1", "x8", "x10");
-    }
+            // Loop
+            "1:\n"
+            "vmovntdq %%ymm0, (%%rdi)\n"
+            "vmovntdq %%ymm1, 32(%%rdi)\n"
+            "vmovntdq %%ymm2, 64(%%rdi)\n"
+            "vmovntdq %%ymm3, 96(%%rdi)\n"
+            "vmovntdq %%ymm4, 128(%%rdi)\n"
+            "vmovntdq %%ymm5, 160(%%rdi)\n"
+            "vmovntdq %%ymm6, 192(%%rdi)\n"
+            "vmovntdq %%ymm7, 224(%%rdi)\n"
+            "vmovntdq %%ymm8, 256(%%rdi)\n"
+            "vmovntdq %%ymm9, 288(%%rdi)\n"
+            "vmovntdq %%ymm10, 320(%%rdi)\n"
+            "vmovntdq %%ymm11, 352(%%rdi)\n"
+            "vmovntdq %%ymm12, 384(%%rdi)\n"
+            "vmovntdq %%ymm13, 416(%%rdi)\n"
+            "vmovntdq %%ymm14, 448(%%rdi)\n"
+            "vmovntdq %%ymm15, 480(%%rdi)\n"
+
+            // Update the buffer pointers
+            "add $512, %%rdi\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp %%r11, %%rdi\n"
+            "cmovae %%r9, %%rdi\n"
+
+            // Update the loop iterator
+            "sub $512, %%rcx\n"
+
+            // Jump back to the start of the loop
+            "cmp $512, %%rcx\n"
+            "jge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "sfence\n"
+            : : [runLength] "r"(runLength),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "rcx", "rdi", "r9", "r11",
+              "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
+              "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+      }
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "mov x19, %[runLength]\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp x19, #512\n"
+            "blt 2f\n"
+
+            // Load the buffer start addresses
+            "mov x21, %[writeBufferStart]\n"
+
+            // Load the buffer end addresses
+            "mov x23, %[writeBufferEnd]\n"
+
+            // Load the initial buffer pointers
+            "mov x25, %[writeBufferInitialPointer]\n"
+
+            // Loop
+            "1:\n"
+            "stnp x0, x1, [x25]\n"
+            "stnp x2, x3, [x25, #16]\n"
+            "stnp x4, x5, [x25, #32]\n"
+            "stnp x6, x7, [x25, #48]\n"
+            "stnp x8, x9, [x25, #64]\n"
+            "stnp x10, x11, [x25, #80]\n"
+            "stnp x12, x13, [x25, #96]\n"
+            "stnp x14, x15, [x25, #112]\n"
+
+            "stnp x0, x1, [x25, #128]\n"
+            "stnp x2, x3, [x25, #144]\n"
+            "stnp x4, x5, [x25, #160]\n"
+            "stnp x6, x7, [x25, #176]\n"
+            "stnp x8, x9, [x25, #192]\n"
+            "stnp x10, x11, [x25, #208]\n"
+            "stnp x12, x13, [x25, #224]\n"
+            "stnp x14, x15, [x25, #240]\n"
+
+            "stnp x0, x1, [x25, #256]\n"
+            "stnp x2, x3, [x25, #272]\n"
+            "stnp x4, x5, [x25, #288]\n"
+            "stnp x6, x7, [x25, #304]\n"
+            "stnp x8, x9, [x25, #320]\n"
+            "stnp x10, x11, [x25, #336]\n"
+            "stnp x12, x13, [x25, #352]\n"
+            "stnp x14, x15, [x25, #368]\n"
+
+            "stnp x0, x1, [x25, #384]\n"
+            "stnp x2, x3, [x25, #400]\n"
+            "stnp x4, x5, [x25, #416]\n"
+            "stnp x6, x7, [x25, #432]\n"
+            "stnp x8, x9, [x25, #448]\n"
+            "stnp x10, x11, [x25, #464]\n"
+            "stnp x12, x13, [x25, #480]\n"
+            "stnp x14, x15, [x25, #496]\n"
+
+            // Update the buffer pointers
+            "add x25, x25, #512\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp x25, x23\n"
+            "csel x25, x21, x25, ge\n"
+
+            // Update the loop iterator
+            "sub x19, x19, #512\n"
+
+            // Jump back to the start of the loop
+            "cmp x19, #512\n"
+            "bge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "dsb sy\n"
+            : : [runLength] "r"(runLength),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10",
+              "x11", "x12", "x13", "x14", "x15", "x19", "x21", "x23", "x25");
+      }
 #else
 #error "Unsupported architecture";
 #endif
+    }
+    else
+    {
+#if defined(__AVX2__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "lea (%[runLength]), %%rcx\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp $512, %%rcx\n"
+            "jl 2f\n"
+
+            // Load the buffer start addresses
+            "lea (%[writeBufferStart]), %%r9\n"
+
+            // Load the buffer end addresses
+            "lea (%[writeBufferEnd]), %%r11\n"
+
+            // Load the initial buffer pointers
+            "lea (%[writeBufferInitialPointer]), %%rdi\n"
+
+            // Loop
+            "1:\n"
+            "vmovdqa %%ymm0, (%%rdi)\n"
+            "vmovdqa %%ymm1, 32(%%rdi)\n"
+            "vmovdqa %%ymm2, 64(%%rdi)\n"
+            "vmovdqa %%ymm3, 96(%%rdi)\n"
+            "vmovdqa %%ymm4, 128(%%rdi)\n"
+            "vmovdqa %%ymm5, 160(%%rdi)\n"
+            "vmovdqa %%ymm6, 192(%%rdi)\n"
+            "vmovdqa %%ymm7, 224(%%rdi)\n"
+            "vmovdqa %%ymm8, 256(%%rdi)\n"
+            "vmovdqa %%ymm9, 288(%%rdi)\n"
+            "vmovdqa %%ymm10, 320(%%rdi)\n"
+            "vmovdqa %%ymm11, 352(%%rdi)\n"
+            "vmovdqa %%ymm12, 384(%%rdi)\n"
+            "vmovdqa %%ymm13, 416(%%rdi)\n"
+            "vmovdqa %%ymm14, 448(%%rdi)\n"
+            "vmovdqa %%ymm15, 480(%%rdi)\n"
+
+            // Update the buffer pointers
+            "add $512, %%rdi\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp %%r11, %%rdi\n"
+            "cmovae %%r9, %%rdi\n"
+
+            // Update the loop iterator
+            "sub $512, %%rcx\n"
+
+            // Jump back to the start of the loop
+            "cmp $512, %%rcx\n"
+            "jge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "sfence\n"
+            : : [runLength] "r"(runLength),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "rcx", "rdi", "r9", "r11",
+              "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
+              "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+      }
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "mov x19, %[runLength]\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp x19, #512\n"
+            "blt 2f\n"
+
+            // Load the buffer start addresses
+            "mov x21, %[writeBufferStart]\n"
+
+            // Load the buffer end addresses
+            "mov x23, %[writeBufferEnd]\n"
+
+            // Load the initial buffer pointers
+            "mov x25, %[writeBufferInitialPointer]\n"
+
+            // Loop
+            "1:\n"
+            "st1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x25], #64\n"
+            "st1 {v4.16b, v5.16b, v6.16b, v7.16b}, [x25], #64\n"
+            "st1 {v8.16b, v9.16b, v10.16b, v11.16b}, [x25], #64\n"
+            "st1 {v12.16b, v13.16b, v14.16b, v15.16b}, [x25], #64\n"
+            "st1 {v16.16b, v17.16b, v18.16b, v19.16b}, [x25], #64\n"
+            "st1 {v20.16b, v21.16b, v22.16b, v23.16b}, [x25], #64\n"
+            "st1 {v24.16b, v25.16b, v26.16b, v27.16b}, [x25], #64\n"
+            "st1 {v28.16b, v29.16b, v30.16b, v31.16b}, [x25], #64\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp x25, x23\n"
+            "csel x25, x21, x25, ge\n"
+
+            // Update the loop iterator
+            "sub x19, x19, #512\n"
+
+            // Jump back to the start of the loop
+            "cmp x19, #512\n"
+            "bge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "dsb sy\n"
+            : : [runLength] "r"(runLength),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "v0", "v1", "v2", "v3",
+              "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17",
+              "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30",
+              "v31");
+      }
+#else
+#error "Unsupported architecture";
+#endif
+    }
   }
   break;
 
   case covert_channel::contention_mode::Value::COPY:
   {
-    // // Used to verify the inline assembly works as expected
-    // for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
-    // {
-    //   for (std::size_t item = 0; item < length / sizeof(int64_t); item++)
-    //   {
-    //     static_cast<int64_t *>(this->readBuffers[threadIndex])[item] = static_cast<int64_t>(item);
-    //   }
-    // }
-
-#ifdef __AVX2__
-#pragma omp parallel for
+    // Used to verify the inline assembly works as expected
+#if CONTENTION_GENERATOR_COPY_VERIFY
     for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
     {
-      __asm__ __volatile__(
-          // Load the size of the buffers to rcx
-          "lea (%[length]), %%rcx\n"
-          // Load the address of the read buffer to source index (rsi)
-          "lea (%[readBuffer]), %%rsi\n"
-          // Load the address of the write buffer to destination index (rdi)
-          "lea (%[writeBuffer]), %%rdi\n"
-
-          // Skip the loop if less than 512 bytes
-          "cmp $512, %%rcx\n"
-          "jl 2f\n"
-
-          // Loop
-          "1:\n"
-          "vmovntdqa (%%rsi), %%ymm0\n"
-          "vmovntdqa 32(%%rsi), %%ymm1\n"
-          "vmovntdqa 64(%%rsi), %%ymm2\n"
-          "vmovntdqa 96(%%rsi), %%ymm3\n"
-          "vmovntdqa 128(%%rsi), %%ymm4\n"
-          "vmovntdqa 160(%%rsi), %%ymm5\n"
-          "vmovntdqa 192(%%rsi), %%ymm6\n"
-          "vmovntdqa 224(%%rsi), %%ymm7\n"
-          "vmovntdqa 256(%%rsi), %%ymm8\n"
-          "vmovntdqa 288(%%rsi), %%ymm9\n"
-          "vmovntdqa 320(%%rsi), %%ymm10\n"
-          "vmovntdqa 352(%%rsi), %%ymm11\n"
-          "vmovntdqa 384(%%rsi), %%ymm12\n"
-          "vmovntdqa 416(%%rsi), %%ymm13\n"
-          "vmovntdqa 448(%%rsi), %%ymm14\n"
-          "vmovntdqa 480(%%rsi), %%ymm15\n"
-          "vmovntdq %%ymm0, (%%rdi)\n"
-          "vmovntdq %%ymm1, 32(%%rdi)\n"
-          "vmovntdq %%ymm2, 64(%%rdi)\n"
-          "vmovntdq %%ymm3, 96(%%rdi)\n"
-          "vmovntdq %%ymm4, 128(%%rdi)\n"
-          "vmovntdq %%ymm5, 160(%%rdi)\n"
-          "vmovntdq %%ymm6, 192(%%rdi)\n"
-          "vmovntdq %%ymm7, 224(%%rdi)\n"
-          "vmovntdq %%ymm8, 256(%%rdi)\n"
-          "vmovntdq %%ymm9, 288(%%rdi)\n"
-          "vmovntdq %%ymm10, 320(%%rdi)\n"
-          "vmovntdq %%ymm11, 352(%%rdi)\n"
-          "vmovntdq %%ymm12, 384(%%rdi)\n"
-          "vmovntdq %%ymm13, 416(%%rdi)\n"
-          "vmovntdq %%ymm14, 448(%%rdi)\n"
-          "vmovntdq %%ymm15, 480(%%rdi)\n"
-
-          // Loop iteration
-          "add $512, %%rsi\n"
-          "add $512, %%rdi\n"
-          "sub $512, %%rcx\n"
-          "cmp $512, %%rcx\n"
-          "jge 1b\n"
-
-          // End of the loop
-          "2:\n"
-
-          // Fence
-          "sfence\n"
-          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex]), [writeBuffer] "r"(this->writeBuffers[threadIndex])
-          : "rcx", "rsi", "rdi", "memory", "cc",
-            "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
-            "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+      for (std::size_t item = 0; item < runLength / sizeof(std::uint64_t); item++)
+      {
+        reinterpret_cast<std::uint64_t *>(this->readBuffers[threadIndex])[item] = static_cast<std::uint64_t>(item);
+        reinterpret_cast<std::uint64_t *>(this->writeBuffers[threadIndex])[item] = 0;
+      }
     }
-#elif __ARM_NEON
-#pragma omp parallel for
-    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+#endif
+
+    if (nonTemporal)
     {
-      __asm__ __volatile__(
-          // Load the size of the buffers to x8
-          "mov x8, %[length]\n"
-          // Load the address of the read buffer to x9
-          "mov x9, %[readBuffer]\n"
-          // Load the address of the write buffer to x10
-          "mov x10, %[writeBuffer]\n"
+#if defined(__AVX2__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "lea (%[runLength]), %%rcx\n"
 
-          // Skip the loop if less than 256 bytes
-          "cmp x8, #256\n"
-          "blt end\n"
+            // Skip the loop if less than 512 bytes
+            "cmp $512, %%rcx\n"
+            "jl 2f\n"
 
-          // Loop
-          "1:\n"
-          "ldnp x0, x1, [x9]\n"
-          "ldnp x2, x3, [x9, #16]\n"
-          "ldnp x4, x5, [x9, #32]\n"
-          "ldnp x6, x7, [x9, #48]\n"
-          "stnp x0, x1, [x10]\n"
-          "stnp x2, x3, [x10, #16]\n"
-          "stnp x4, x5, [x10, #32]\n"
-          "stnp x6, x7, [x10, #48]\n"
-          "ldnp x0, x1, [x9, #64]\n"
-          "ldnp x2, x3, [x9, #80]\n"
-          "ldnp x4, x5, [x9, #96]\n"
-          "ldnp x6, x7, [x9, #112]\n"
-          "stnp x0, x1, [x10, #64]\n"
-          "stnp x2, x3, [x10, #80]\n"
-          "stnp x4, x5, [x10, #96]\n"
-          "stnp x6, x7, [x10, #112]\n"
-          "ldnp x0, x1, [x9, #128]\n"
-          "ldnp x2, x3, [x9, #144]\n"
-          "ldnp x4, x5, [x9, #160]\n"
-          "ldnp x6, x7, [x9, #176]\n"
-          "stnp x0, x1, [x10, #128]\n"
-          "stnp x2, x3, [x10, #144]\n"
-          "stnp x4, x5, [x10, #160]\n"
-          "stnp x6, x7, [x10, #176]\n"
-          "ldnp x0, x1, [x9, #192]\n"
-          "ldnp x2, x3, [x9, #208]\n"
-          "ldnp x4, x5, [x9, #224]\n"
-          "ldnp x6, x7, [x9, #240]\n"
-          "stnp x0, x1, [x10, #192]\n"
-          "stnp x2, x3, [x10, #208]\n"
-          "stnp x4, x5, [x10, #224]\n"
-          "stnp x6, x7, [x10, #240]\n"
+            // Load the buffer start addresses
+            "lea (%[readBufferStart]), %%r8\n"
+            "lea (%[writeBufferStart]), %%r9\n"
 
-          // Loop iteration
-          "add x9, x9, #256\n"
-          "add x10, x10, #256\n"
-          "sub x8, x8, #256\n"
-          "cbnz x8, 1b\n"
+            // Load the buffer end addresses
+            "lea (%[readBufferEnd]), %%r10\n"
+            "lea (%[writeBufferEnd]), %%r11\n"
 
-          // End of the loop
-          "2:\n"
+            // Load the initial buffer pointers
+            "lea (%[readBufferInitialPointer]), %%rsi\n"
+            "lea (%[writeBufferInitialPointer]), %%rdi\n"
 
-          // Fence
-          "dsb sy\n"
-          : : [length] "r"(length), [readBuffer] "r"(this->readBuffers[threadIndex]), [writeBuffer] "r"(this->writeBuffers[threadIndex])
-          : "memory", "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10");
-    }
+            // Loop
+            "1:\n"
+            "vmovntdqa (%%rsi), %%ymm0\n"
+            "vmovntdqa 32(%%rsi), %%ymm1\n"
+            "vmovntdqa 64(%%rsi), %%ymm2\n"
+            "vmovntdqa 96(%%rsi), %%ymm3\n"
+            "vmovntdqa 128(%%rsi), %%ymm4\n"
+            "vmovntdqa 160(%%rsi), %%ymm5\n"
+            "vmovntdqa 192(%%rsi), %%ymm6\n"
+            "vmovntdqa 224(%%rsi), %%ymm7\n"
+            "vmovntdqa 256(%%rsi), %%ymm8\n"
+            "vmovntdqa 288(%%rsi), %%ymm9\n"
+            "vmovntdqa 320(%%rsi), %%ymm10\n"
+            "vmovntdqa 352(%%rsi), %%ymm11\n"
+            "vmovntdqa 384(%%rsi), %%ymm12\n"
+            "vmovntdqa 416(%%rsi), %%ymm13\n"
+            "vmovntdqa 448(%%rsi), %%ymm14\n"
+            "vmovntdqa 480(%%rsi), %%ymm15\n"
+
+            "vmovntdq %%ymm0, (%%rdi)\n"
+            "vmovntdq %%ymm1, 32(%%rdi)\n"
+            "vmovntdq %%ymm2, 64(%%rdi)\n"
+            "vmovntdq %%ymm3, 96(%%rdi)\n"
+            "vmovntdq %%ymm4, 128(%%rdi)\n"
+            "vmovntdq %%ymm5, 160(%%rdi)\n"
+            "vmovntdq %%ymm6, 192(%%rdi)\n"
+            "vmovntdq %%ymm7, 224(%%rdi)\n"
+            "vmovntdq %%ymm8, 256(%%rdi)\n"
+            "vmovntdq %%ymm9, 288(%%rdi)\n"
+            "vmovntdq %%ymm10, 320(%%rdi)\n"
+            "vmovntdq %%ymm11, 352(%%rdi)\n"
+            "vmovntdq %%ymm12, 384(%%rdi)\n"
+            "vmovntdq %%ymm13, 416(%%rdi)\n"
+            "vmovntdq %%ymm14, 448(%%rdi)\n"
+            "vmovntdq %%ymm15, 480(%%rdi)\n"
+
+            // Update the buffer pointers
+            "add $512, %%rsi\n"
+            "add $512, %%rdi\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp %%r10, %%rsi\n"
+            "cmovae %%r8, %%rsi\n"
+            "cmp %%r11, %%rdi\n"
+            "cmovae %%r9, %%rdi\n"
+
+            // Update the loop iterator
+            "sub $512, %%rcx\n"
+
+            // Jump back to the start of the loop
+            "cmp $512, %%rcx\n"
+            "jge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "sfence\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "rcx", "rsi", "rdi", "r8", "r9", "r10", "r11",
+              "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
+              "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+      }
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "mov x19, %[runLength]\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp x19, #512\n"
+            "blt 2f\n"
+
+            // Load the buffer start addresses
+            "mov x20, %[readBufferStart]\n"
+            "mov x21, %[writeBufferStart]\n"
+
+            // Load the buffer end addresses
+            "mov x22, %[readBufferEnd]\n"
+            "mov x23, %[writeBufferEnd]\n"
+
+            // Load the initial buffer pointers
+            "mov x24, %[readBufferInitialPointer]\n"
+            "mov x25, %[writeBufferInitialPointer]\n"
+
+            // Loop
+            "1:\n"
+            "ldnp x0, x1, [x24]\n"
+            "ldnp x2, x3, [x24, #16]\n"
+            "ldnp x4, x5, [x24, #32]\n"
+            "ldnp x6, x7, [x24, #48]\n"
+            "ldnp x8, x9, [x24, #64]\n"
+            "ldnp x10, x11, [x24, #80]\n"
+            "ldnp x12, x13, [x24, #96]\n"
+            "ldnp x14, x15, [x24, #112]\n"
+
+            "stnp x0, x1, [x25]\n"
+            "stnp x2, x3, [x25, #16]\n"
+            "stnp x4, x5, [x25, #32]\n"
+            "stnp x6, x7, [x25, #48]\n"
+            "stnp x8, x9, [x25, #64]\n"
+            "stnp x10, x11, [x25, #80]\n"
+            "stnp x12, x13, [x25, #96]\n"
+            "stnp x14, x15, [x25, #112]\n"
+
+            "ldnp x0, x1, [x24, #128]\n"
+            "ldnp x2, x3, [x24, #144]\n"
+            "ldnp x4, x5, [x24, #160]\n"
+            "ldnp x6, x7, [x24, #176]\n"
+            "ldnp x8, x9, [x24, #192]\n"
+            "ldnp x10, x11, [x24, #208]\n"
+            "ldnp x12, x13, [x24, #224]\n"
+            "ldnp x14, x15, [x24, #240]\n"
+
+            "stnp x0, x1, [x25, #128]\n"
+            "stnp x2, x3, [x25, #144]\n"
+            "stnp x4, x5, [x25, #160]\n"
+            "stnp x6, x7, [x25, #176]\n"
+            "stnp x8, x9, [x25, #192]\n"
+            "stnp x10, x11, [x25, #208]\n"
+            "stnp x12, x13, [x25, #224]\n"
+            "stnp x14, x15, [x25, #240]\n"
+
+            "ldnp x0, x1, [x24, #256]\n"
+            "ldnp x2, x3, [x24, #272]\n"
+            "ldnp x4, x5, [x24, #288]\n"
+            "ldnp x6, x7, [x24, #304]\n"
+            "ldnp x8, x9, [x24, #320]\n"
+            "ldnp x10, x11, [x24, #336]\n"
+            "ldnp x12, x13, [x24, #352]\n"
+            "ldnp x14, x15, [x24, #368]\n"
+
+            "stnp x0, x1, [x25, #256]\n"
+            "stnp x2, x3, [x25, #272]\n"
+            "stnp x4, x5, [x25, #288]\n"
+            "stnp x6, x7, [x25, #304]\n"
+            "stnp x8, x9, [x25, #320]\n"
+            "stnp x10, x11, [x25, #336]\n"
+            "stnp x12, x13, [x25, #352]\n"
+            "stnp x14, x15, [x25, #368]\n"
+
+            "ldnp x0, x1, [x24, #384]\n"
+            "ldnp x2, x3, [x24, #400]\n"
+            "ldnp x4, x5, [x24, #416]\n"
+            "ldnp x6, x7, [x24, #432]\n"
+            "ldnp x8, x9, [x24, #448]\n"
+            "ldnp x10, x11, [x24, #464]\n"
+            "ldnp x12, x13, [x24, #480]\n"
+            "ldnp x14, x15, [x24, #496]\n"
+
+            "stnp x0, x1, [x25, #384]\n"
+            "stnp x2, x3, [x25, #400]\n"
+            "stnp x4, x5, [x25, #416]\n"
+            "stnp x6, x7, [x25, #432]\n"
+            "stnp x8, x9, [x25, #448]\n"
+            "stnp x10, x11, [x25, #464]\n"
+            "stnp x12, x13, [x25, #480]\n"
+            "stnp x14, x15, [x25, #496]\n"
+
+            // Update the buffer pointers
+            "add x24, x24, #512\n"
+            "add x25, x25, #512\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp x24, x22\n"
+            "csel x24, x20, x24, ge\n"
+            "cmp x25, x23\n"
+            "csel x25, x21, x25, ge\n"
+
+            // Update the loop iterator
+            "sub x19, x19, #512\n"
+
+            // Jump back to the start of the loop
+            "cmp x19, #512\n"
+            "bge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "dsb sy\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10",
+              "x11", "x12", "x13", "x14", "x15", "x19", "x20", "x21", "x22", "x23", "x24", "x25");
+      }
 #else
 #error "Unsupported architecture";
 #endif
+    }
+    else
+    {
+#if defined(__AVX2__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "lea (%[runLength]), %%rcx\n"
 
-    // // Used to verify the inline assembly works as expected
-    // for (std::size_t threadIndex = 0; threadIndex < this->_concurrency; threadIndex++)
-    // {
-    //   for (std::size_t item = 0; item < length / sizeof(int64_t); item++)
-    //   {
-    //     int64_t itemA = static_cast<int64_t *>(this->readBuffers[threadIndex])[item];
-    //     int64_t itemB = static_cast<int64_t *>(this->writeBuffers[threadIndex])[item];
+            // Skip the loop if less than 512 bytes
+            "cmp $512, %%rcx\n"
+            "jl 2f\n"
 
-    //     if (itemA != itemB)
-    //     {
-    //       throw std::runtime_error(
-    //           "Copy failed at index " + std::to_string(item) + " with value " + std::to_string(itemA) + " and " + std::to_string(itemB));
-    //     }
-    //   }
-    // }
+            // Load the buffer start addresses
+            "lea (%[readBufferStart]), %%r8\n"
+            "lea (%[writeBufferStart]), %%r9\n"
+
+            // Load the buffer end addresses
+            "lea (%[readBufferEnd]), %%r10\n"
+            "lea (%[writeBufferEnd]), %%r11\n"
+
+            // Load the initial buffer pointers
+            "lea (%[readBufferInitialPointer]), %%rsi\n"
+            "lea (%[writeBufferInitialPointer]), %%rdi\n"
+
+            // Loop
+            "1:\n"
+            "vmovdqa (%%rsi), %%ymm0\n"
+            "vmovdqa 32(%%rsi), %%ymm1\n"
+            "vmovdqa 64(%%rsi), %%ymm2\n"
+            "vmovdqa 96(%%rsi), %%ymm3\n"
+            "vmovdqa 128(%%rsi), %%ymm4\n"
+            "vmovdqa 160(%%rsi), %%ymm5\n"
+            "vmovdqa 192(%%rsi), %%ymm6\n"
+            "vmovdqa 224(%%rsi), %%ymm7\n"
+            "vmovdqa 256(%%rsi), %%ymm8\n"
+            "vmovdqa 288(%%rsi), %%ymm9\n"
+            "vmovdqa 320(%%rsi), %%ymm10\n"
+            "vmovdqa 352(%%rsi), %%ymm11\n"
+            "vmovdqa 384(%%rsi), %%ymm12\n"
+            "vmovdqa 416(%%rsi), %%ymm13\n"
+            "vmovdqa 448(%%rsi), %%ymm14\n"
+            "vmovdqa 480(%%rsi), %%ymm15\n"
+
+            "vmovdqa %%ymm0, (%%rdi)\n"
+            "vmovdqa %%ymm1, 32(%%rdi)\n"
+            "vmovdqa %%ymm2, 64(%%rdi)\n"
+            "vmovdqa %%ymm3, 96(%%rdi)\n"
+            "vmovdqa %%ymm4, 128(%%rdi)\n"
+            "vmovdqa %%ymm5, 160(%%rdi)\n"
+            "vmovdqa %%ymm6, 192(%%rdi)\n"
+            "vmovdqa %%ymm7, 224(%%rdi)\n"
+            "vmovdqa %%ymm8, 256(%%rdi)\n"
+            "vmovdqa %%ymm9, 288(%%rdi)\n"
+            "vmovdqa %%ymm10, 320(%%rdi)\n"
+            "vmovdqa %%ymm11, 352(%%rdi)\n"
+            "vmovdqa %%ymm12, 384(%%rdi)\n"
+            "vmovdqa %%ymm13, 416(%%rdi)\n"
+            "vmovdqa %%ymm14, 448(%%rdi)\n"
+            "vmovdqa %%ymm15, 480(%%rdi)\n"
+
+            // Update the buffer pointers
+            "add $512, %%rsi\n"
+            "add $512, %%rdi\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp %%r10, %%rsi\n"
+            "cmovae %%r8, %%rsi\n"
+            "cmp %%r11, %%rdi\n"
+            "cmovae %%r9, %%rdi\n"
+
+            // Update the loop iterator
+            "sub $512, %%rcx\n"
+
+            // Jump back to the start of the loop
+            "cmp $512, %%rcx\n"
+            "jge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "sfence\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "rcx", "rsi", "rdi", "r8", "r9", "r10", "r11",
+              "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7",
+              "ymm8", "ymm9", "ymm10", "ymm11", "ymm12", "ymm13", "ymm14", "ymm15");
+      }
+#elif defined(__ARM_NEON) && defined(__aarch64__)
+#pragma omp parallel for
+      for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+      {
+        __asm__ __volatile__(
+            // Load the run length as the loop iterator
+            "mov x19, %[runLength]\n"
+
+            // Skip the loop if less than 512 bytes
+            "cmp x19, #512\n"
+            "blt 2f\n"
+
+            // Load the buffer start addresses
+            "mov x20, %[readBufferStart]\n"
+            "mov x21, %[writeBufferStart]\n"
+
+            // Load the buffer end addresses
+            "mov x22, %[readBufferEnd]\n"
+            "mov x23, %[writeBufferEnd]\n"
+
+            // Load the initial buffer pointers
+            "mov x24, %[readBufferInitialPointer]\n"
+            "mov x25, %[writeBufferInitialPointer]\n"
+
+            // Loop
+            "1:\n"
+            "ld1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x24], #64\n"
+            "ld1 {v4.16b, v5.16b, v6.16b, v7.16b}, [x24], #64\n"
+            "ld1 {v8.16b, v9.16b, v10.16b, v11.16b}, [x24], #64\n"
+            "ld1 {v12.16b, v13.16b, v14.16b, v15.16b}, [x24], #64\n"
+            "ld1 {v16.16b, v17.16b, v18.16b, v19.16b}, [x24], #64\n"
+            "ld1 {v20.16b, v21.16b, v22.16b, v23.16b}, [x24], #64\n"
+            "ld1 {v24.16b, v25.16b, v26.16b, v27.16b}, [x24], #64\n"
+            "ld1 {v28.16b, v29.16b, v30.16b, v31.16b}, [x24], #64\n"
+
+            "st1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x25], #64\n"
+            "st1 {v4.16b, v5.16b, v6.16b, v7.16b}, [x25], #64\n"
+            "st1 {v8.16b, v9.16b, v10.16b, v11.16b}, [x25], #64\n"
+            "st1 {v12.16b, v13.16b, v14.16b, v15.16b}, [x25], #64\n"
+            "st1 {v16.16b, v17.16b, v18.16b, v19.16b}, [x25], #64\n"
+            "st1 {v20.16b, v21.16b, v22.16b, v23.16b}, [x25], #64\n"
+            "st1 {v24.16b, v25.16b, v26.16b, v27.16b}, [x25], #64\n"
+            "st1 {v28.16b, v29.16b, v30.16b, v31.16b}, [x25], #64\n"
+
+            // Wrap the buffer pointers (if they exceed the end addresses)
+            "cmp x24, x22\n"
+            "csel x24, x20, x24, ge\n"
+            "cmp x25, x23\n"
+            "csel x25, x21, x25, ge\n"
+
+            // Update the loop iterator
+            "sub x19, x19, #512\n"
+
+            // Jump back to the start of the loop
+            "cmp x19, #512\n"
+            "bge 1b\n"
+
+            // End of the loop
+            "2:\n"
+
+            // Fence
+            "dsb sy\n"
+            : : [runLength] "r"(runLength),
+                [readBufferStart] "r"(this->readBuffers[threadIndex]),
+                [writeBufferStart] "r"(this->writeBuffers[threadIndex]),
+                [readBufferEnd] "r"(&this->readBuffers[threadIndex][this->bufferSize - 1]),
+                [writeBufferEnd] "r"(&this->writeBuffers[threadIndex][this->bufferSize - 1]),
+                [readBufferInitialPointer] "r"(&this->readBuffers[threadIndex][this->readBufferIndex]),
+                [writeBufferInitialPointer] "r"(&this->writeBuffers[threadIndex][this->writeBufferIndex])
+            : "memory", "cc", "x19", "x20", "x21", "x22", "x23", "x24", "x25", "v0", "v1", "v2", "v3",
+              "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17",
+              "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30",
+              "v31");
+      }
+#else
+#error "Unsupported architecture";
+#endif
+    }
+
+    // Used to verify the inline assembly works as expected
+#if CONTENTION_GENERATOR_COPY_VERIFY
+    for (std::size_t threadIndex = 0; threadIndex < this->concurrency; threadIndex++)
+    {
+      for (std::size_t item = 0; item < runLength / sizeof(std::uint64_t); item++)
+      {
+        std::uint64_t itemA = reinterpret_cast<std::uint64_t *>(this->readBuffers[threadIndex])[item];
+        std::uint64_t itemB = reinterpret_cast<std::uint64_t *>(this->writeBuffers[threadIndex])[item];
+
+        if (itemA != static_cast<std::uint64_t>(item) || itemB != static_cast<std::uint64_t>(item))
+        {
+          std::cout << "Copy failed at index " << item << " with value " << itemA << " and " << itemB << std::endl;
+
+          throw std::runtime_error(
+              "Copy failed at index " + std::to_string(item) + " with value " + std::to_string(itemA) + " and " + std::to_string(itemB));
+        }
+      }
+    }
+#endif
   }
   break;
 
@@ -485,7 +1146,11 @@ double covert_channel::contention_generator::run(covert_channel::contention_mode
   auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count();
 
   // Calculate the bandwidth
-  double bandwidth = static_cast<double>(length) / static_cast<double>(elapsed);
+  double bandwidth = static_cast<double>(runLength) / static_cast<double>(elapsed);
+
+  // Update the buffer indexes
+  this->readBufferIndex = (this->readBufferIndex + runLength) % this->bufferSize;
+  this->writeBufferIndex = (this->writeBufferIndex + runLength) % this->bufferSize;
 
   return bandwidth;
 }
@@ -502,21 +1167,21 @@ double covert_channel::contention_generator::calculate_aggregate_bandwidth(cover
   return bandwidth;
 }
 
-double covert_channel::contention_generator::run(covert_channel::contention_mode mode)
+double covert_channel::contention_generator::run(covert_channel::contention_mode mode, bool nonTemporal)
 {
   // Run the contention generator for the total buffer size
-  double perThreadBandwidth = this->run(mode, this->bufferSize);
+  double perThreadBandwidth = this->run(mode, nonTemporal, this->bufferSize);
 
   // Calculate the aggregate bandwidth
   return this->calculate_aggregate_bandwidth(mode, perThreadBandwidth);
 }
 
-std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_for(covert_channel::contention_mode mode, std::chrono::nanoseconds duration)
+std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_for(covert_channel::contention_mode mode, bool nonTemporal, std::chrono::nanoseconds duration)
 {
-  return this->run_until(mode, std::chrono::steady_clock::now() + duration);
+  return this->run_until(mode, nonTemporal, std::chrono::steady_clock::now() + duration);
 }
 
-std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_until(covert_channel::contention_mode mode, std::chrono::time_point<std::chrono::steady_clock> time)
+std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generator::run_until(covert_channel::contention_mode mode, bool nonTemporal, std::chrono::time_point<std::chrono::steady_clock> time)
 {
   // Get the current time
   auto t0 = std::chrono::steady_clock::now();
@@ -531,7 +1196,7 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
   }
 
   // Get the initial per-thread bandwidth
-  double perThreadBandwidth = this->run(mode, CONTENTION_GENERATOR_INITIAL_LENGTH);
+  double perThreadBandwidth = this->run(mode, nonTemporal, CONTENTION_GENERATOR_INITIAL_LENGTH);
   int64_t perThreadBandwidthSamples = 1;
 
   // Calculate the course desired end time
@@ -548,7 +1213,7 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
     }
 
     // Run for the calculated length
-    double newPerThreadBandwidth = this->run(mode, length);
+    double newPerThreadBandwidth = this->run(mode, nonTemporal, length);
 
     // Update the bandwidth average
     perThreadBandwidth = (perThreadBandwidth * static_cast<double>(perThreadBandwidthSamples) + newPerThreadBandwidth) / (static_cast<double>(perThreadBandwidthSamples) + 1.0f);
@@ -574,7 +1239,7 @@ std::tuple<double, std::chrono::nanoseconds> covert_channel::contention_generato
     }
 
     // Run for the calculated length
-    double newPerThreadBandwidth = this->run(mode, length);
+    double newPerThreadBandwidth = this->run(mode, nonTemporal, length);
 
     // Update the bandwidth average
     perThreadBandwidth = (perThreadBandwidth * static_cast<double>(perThreadBandwidthSamples) + newPerThreadBandwidth) / (static_cast<double>(perThreadBandwidthSamples) + 1.0f);

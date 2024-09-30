@@ -1,32 +1,35 @@
 /**
  * @file Standalone receiver
- * @details Run with `./build/receiver <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, all cores, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/receiver copy 0 32 64 1073741824`)
+ * @details Run with `./build/receiver <mode (one of read, write, or copy)> <non temporal> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>` (e.g.: copy mode, non temporal, all cores, 32 warmup iterations, 64 run iterations, and 1 GiB buffer: `./build/receiver copy true 0 32 64 1073741824`)
  */
 
 #include <chrono>
 #include <cmath>
+#include <cstdbool>
 #include <cstddef>
 #include <cstdint>
 #include <iostream>
 #include <omp.h>
+#include <string>
 
 #include "contention_generator.hpp"
 
 int main(int argc, char **argv)
 {
   // Print usage
-  if (argc != 6)
+  if (argc != 7)
   {
-    std::cerr << "Usage: " << argv[0] << " <mode (one of read, write, or copy)> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <mode (one of read, write, or copy)> <non temporal> <parallelism (0 for all cores)> <warmup iterations> <run iterations> <buffer size in bytes>" << std::endl;
     return 1;
   }
 
   // Parse arguments
   covert_channel::contention_mode mode = covert_channel::contention_mode(argv[1]);
-  std::size_t parallelism = strtoul(argv[2], nullptr, 0);
-  std::size_t warmupIterations = strtoul(argv[3], nullptr, 0);
-  std::size_t runIterations = strtoul(argv[4], nullptr, 0);
-  std::size_t bufferSize = strtoul(argv[5], nullptr, 0);
+  bool nonTemporal = std::string(argv[2]) == "true";
+  std::size_t parallelism = strtoul(argv[3], nullptr, 0);
+  std::size_t warmupIterations = strtoul(argv[4], nullptr, 0);
+  std::size_t runIterations = strtoul(argv[5], nullptr, 0);
+  std::size_t bufferSize = strtoul(argv[6], nullptr, 0);
 
   // Validate arguments
   if (runIterations == 0 || bufferSize == 0)
@@ -54,7 +57,7 @@ int main(int argc, char **argv)
     int64_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
     // Run
-    double bandwidth = generator.run(mode);
+    double bandwidth = generator.run(mode, nonTemporal);
 
     // Print the result
     std::cout << "warmup," << bandwidth << "," << time << std::endl;
@@ -69,7 +72,7 @@ int main(int argc, char **argv)
     int64_t time = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
     // Run
-    double bandwidth = generator.run(mode);
+    double bandwidth = generator.run(mode, nonTemporal);
 
     // Save the result
     bandwidths[iteration] = bandwidth;
